@@ -12,6 +12,7 @@ from django.utils.text import Truncator
 from django.utils.translation import gettext_lazy as _
 
 from loefsys.admin_helpers import ExportableModelAdmin
+from loefsys.core import history
 
 from .models import (
     BoatDamageRecord,
@@ -91,6 +92,9 @@ class ReservationAdmin(ExportableModelAdmin):
         "background:none;border:none;padding:0;margin:0;font:inherit;"
         "color:var(--link-fg,#447e9b);text-decoration:underline;cursor:pointer;"
     )
+
+    #: The fields the accept and evaluate pages change, logged in the history.
+    _EVALUATION_FIELDS = ("request_status", "denial_reason")
 
     def get_readonly_fields(self, request, obj=None):
         """Keep the reservation details editable on add but lock them after creation.
@@ -224,6 +228,7 @@ class ReservationAdmin(ExportableModelAdmin):
             raise PermissionDenied
         next_url = self._safe_next_url(request, request.POST.get("next"))
 
+        before = history.snapshot(reservation, *self._EVALUATION_FIELDS)
         reservation.request_status = Reservation.RequestStatus.APPROVED
         reservation.denial_reason = ""
         try:
@@ -232,6 +237,9 @@ class ReservationAdmin(ExportableModelAdmin):
             self.message_user(request, "; ".join(exc.messages), level=messages.ERROR)
         else:
             reservation.save()
+            history.log_change(
+                request.user, reservation, history.model_changes(reservation, before)
+            )
             self.message_user(request, _("Reservation accepted."))
 
         return redirect(next_url)
@@ -251,6 +259,7 @@ class ReservationAdmin(ExportableModelAdmin):
         error: str | Promise | None = None
 
         if request.method == "POST":
+            before = history.snapshot(reservation, *self._EVALUATION_FIELDS)
             status = request.POST.get("status")
             denial_reason = request.POST.get("denial_reason", "").strip()
 
@@ -270,6 +279,11 @@ class ReservationAdmin(ExportableModelAdmin):
                     error = "; ".join(exc.messages)
                 else:
                     reservation.save()
+                    history.log_change(
+                        request.user,
+                        reservation,
+                        history.model_changes(reservation, before),
+                    )
                     self.message_user(request, _("Reservation status updated."))
                     return redirect(next_url)
         else:

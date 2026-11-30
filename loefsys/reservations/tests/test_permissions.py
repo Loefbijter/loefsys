@@ -2,12 +2,15 @@
 
 import datetime
 
+from django.contrib.admin.models import LogEntry
 from django.contrib.auth.models import Permission
 from django.db import IntegrityError
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
+from django.utils.translation import override
 
+from loefsys.core.history import describe
 from loefsys.groups.models import LoefbijterGroup
 from loefsys.groups.models.membership import GroupMembership
 from loefsys.members.models import User
@@ -205,3 +208,32 @@ class HomeToDoTestCase(ManagedReservablesTestCase):
 
         self.assertEqual(self.pending_on_home(self.handler), [reservation])
         self.assertEqual(self.pending_on_home(self.manager), [])
+
+
+class EvaluationHistoryTestCase(ManagedReservablesTestCase):
+    """Accepting or denying a reservation shows up in its admin history."""
+
+    def _entry(self, reservation):
+        entry = LogEntry.objects.get(object_id=str(reservation.pk))
+        with override("en"):
+            return describe(entry)[0]
+
+    def test_accept_is_logged(self):
+        reservation = self.reservation(self.by_person)
+        self.client.force_login(self.manager)
+        self.client.post(
+            reverse("admin:reservations_reservation_accept", args=[reservation.pk])
+        )
+        part = self._entry(reservation)
+        self.assertEqual(part["values"][0][0], "Request status")
+        self.assertEqual(part["values"][0][2], "Approved")
+
+    def test_deny_logs_the_reason(self):
+        reservation = self.reservation(self.by_person)
+        self.client.force_login(self.manager)
+        self.client.post(
+            reverse("admin:reservations_reservation_evaluate", args=[reservation.pk]),
+            {"status": "denied", "denial_reason": "Invented reason"},
+        )
+        part = self._entry(reservation)
+        self.assertIn(("Denial reason", "-", "Invented reason"), part["values"])
