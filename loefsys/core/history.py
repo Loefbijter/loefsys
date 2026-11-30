@@ -183,6 +183,61 @@ def changed(values: Iterable[tuple[str, Value, Value]]) -> dict[str, Any]:
     return {"changed": {"fields": [row[0] for row in rows], "values": rows}}
 
 
+def snapshot(obj: models.Model, *names: str) -> dict[str, Any]:
+    """Return the current values of the model fields ``names`` of ``obj``.
+
+    Pass the result to :func:`model_changes` after changing ``obj``.
+    """
+    fields: list[Any] = [obj._meta.get_field(name) for name in names]
+    return {field.name: getattr(obj, field.attname) for field in fields}
+
+
+def _model_field_value(field: Any, value: Any) -> Value:
+    if value is None or value == "":
+        return ""
+    if field.is_relation:
+        related = field.related_model._default_manager.filter(pk=value).first()
+        return str(related) if related is not None else str(value)
+    if field.choices:
+        label = dict(field.flatchoices).get(value)
+        return {"label": str(label)} if label is not None else str(value)
+    if isinstance(value, bool):
+        return value
+    return display_value(None, value)
+
+
+def model_changes(obj: models.Model, before: Mapping[str, Any]) -> list[dict[str, Any]]:
+    """Return a change message for the fields of ``obj`` that differ from ``before``.
+
+    ``before`` comes from :func:`snapshot`. Returns an empty message when nothing
+    changed, which :func:`log_change` doesn't log.
+    """
+    rows: list[list[Any]] = []
+    with override(None):
+        for name, old in before.items():
+            field: Any = obj._meta.get_field(name)
+            new = getattr(obj, field.attname)
+            if old == new:
+                continue
+            label = str(getattr(field, "verbose_name", name))
+            if name in REDACTED_FIELDS:
+                rows.append([label, None, None])
+                continue
+            rows.append(
+                [label, _model_field_value(field, old), _model_field_value(field, new)]
+            )
+    if not rows:
+        return []
+    return [
+        {
+            "changed": {
+                "fields": [row[0] for row in rows],
+                "values": [row for row in rows if row[1] is not None],
+            }
+        }
+    ]
+
+
 def note(text: str, **params: Any) -> dict[str, Any]:
     """Return a change message part describing something other than a field change.
 
