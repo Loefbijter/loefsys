@@ -5,6 +5,7 @@ from typing import Any
 from django import forms
 from django.contrib.admin.models import CHANGE, LogEntry
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.forms import inlineformset_factory
 from django.test import TestCase
 from django.urls import reverse
@@ -155,3 +156,43 @@ class HistoryHelpersTestCase(TestCase):
         for entry in LogEntry.objects.all():
             self.assertNotIn("Invented", entry.change_message)
             self.assertNotIn("Invented", entry.object_repr)
+
+
+class ChangeHistoryAdminTestCase(TestCase):
+    """The admin overview of all changes."""
+
+    def setUp(self):
+        self.member = G(get_user_model(), first_name="Invented")
+        self.admin = G(get_user_model(), is_superuser=True, is_active=True)
+        history.log_change(
+            self.admin,
+            self.member,
+            [history.changed([("first name", "Old", "Invented")])],
+        )
+        self.url = reverse("admin:admin_logentry_changelist")
+
+    def test_superuser_sees_changes_with_values(self):
+        self.client.force_login(self.admin)
+        response = self.client.get(self.url)
+        self.assertContains(response, "Old")
+        self.assertContains(response, "Invented")
+
+    def test_only_changes_to_viewable_objects_are_listed(self):
+        viewer = G(get_user_model(), is_superuser=False, is_active=True)
+        viewer.user_permissions.add(
+            Permission.objects.get(codename="view_logentry"),
+            Permission.objects.get(codename="view_announcement"),
+        )
+        self.client.force_login(viewer)
+        response = self.client.get(self.url)
+        self.assertEqual(response.status_code, 200)
+        self.assertNotContains(response, "Invented")
+
+    def test_history_cannot_be_changed(self):
+        self.client.force_login(self.admin)
+        entry = LogEntry.objects.get()
+        response = self.client.post(
+            reverse("admin:admin_logentry_delete", args=[entry.pk]), {"post": "yes"}
+        )
+        self.assertEqual(response.status_code, 403)
+        self.assertTrue(LogEntry.objects.exists())
