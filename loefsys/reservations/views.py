@@ -13,6 +13,7 @@ from django.views.generic.detail import DetailView
 from django.views.generic.edit import CreateView, DeleteView, FormView, UpdateView
 from django.views.generic.list import ListView
 
+from loefsys.core import history
 from loefsys.core.http_user_type_hint import AuthenticatedHttpRequest
 from loefsys.reservations.forms import (
     BoatLogbookForm,
@@ -154,7 +155,9 @@ class ReservationCreateView(LoginRequiredMixin, CreateView):
         reservable = form.cleaned_data.get("reservable")
         if reservable and reservable.type.category != ReservableCategories.BOAT:
             form.instance.authorized_userskippership = self.request.user
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        history.log_addition(self.request.user, self.object)
+        return response
 
     def get_context_data(self, **kwargs):
         """Include the location and available type filters in the context data."""
@@ -224,7 +227,13 @@ class ReservationUpdateView(LoginRequiredMixin, UpdateView):
         reservable = form.cleaned_data.get("reservable")
         if reservable and reservable.type.category != ReservableCategories.BOAT:
             form.instance.authorized_userskippership = self.request.user
-        return super().form_valid(form)
+        response = super().form_valid(form)
+        history.log_change(
+            self.request.user,
+            self.object,
+            history.construct_change_message(form, None, add=False),
+        )
+        return response
 
     def get_context_data(self, **kwargs):
         """Include the location and available type filters in the context data."""
@@ -313,13 +322,22 @@ class BoatLogbookView(LoginRequiredMixin, FormView):
     def form_valid(self, form):
         """Save the logbook and report any newly discovered damage."""
         boat = ReservableBoat.objects.get(pk=self.reservation.reservable_id)
+        adding = self.object is None
         logbook = form.save(commit=False)
         logbook.reservation = self.reservation
         logbook.save()
+        message = history.construct_change_message(form, None, add=adding)
+        if adding:
+            history.log_addition(self.request.user, logbook, message)
+        else:
+            history.log_change(self.request.user, logbook, message)
 
         damage_description = form.cleaned_data.get("new_damage_description", "").strip()
         if form.cleaned_data.get("has_new_damage") and damage_description:
-            BoatDamageRecord.objects.create(boat=boat, description=damage_description)
+            damage = BoatDamageRecord.objects.create(
+                boat=boat, description=damage_description
+            )
+            history.log_addition(self.request.user, damage)
 
         return redirect(self.get_success_url())
 
@@ -348,6 +366,11 @@ class ReservationDeleteView(LoginRequiredMixin, DeleteView):
     def get_queryset(self):
         """Only allow deleting instances of Reservation made by the user."""
         return Reservation.objects.filter(user=self.request.user)
+
+    def form_valid(self, form):
+        """Log the deletion in the admin history before deleting."""
+        history.log_deletion(self.request.user, self.get_object())
+        return super().form_valid(form)
 
 
 class ReservationDetailView(LoginRequiredMixin, DetailView):

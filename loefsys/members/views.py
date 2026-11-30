@@ -14,10 +14,11 @@ from django.http import HttpRequest
 from django.template.loader import render_to_string
 from django.urls import reverse_lazy
 from django.utils.crypto import get_random_string
-from django.utils.translation import gettext as _, gettext_lazy
+from django.utils.translation import gettext as _, gettext_lazy, gettext_noop
 from django.views.generic import DetailView, FormView, TemplateView, UpdateView
 from django.views.generic.detail import SingleObjectMixin
 
+from loefsys.core import history
 from loefsys.core.http_user_type_hint import AuthenticatedHttpRequest
 
 logger = logging.getLogger(__name__)
@@ -158,6 +159,16 @@ class UserProfileEditView(LoginRequiredMixin, UserProfileMixin, UpdateView):
         context["is_user_profile"] = True
         return context
 
+    def form_valid(self, form):
+        """Save the profile and log what changed in the admin history."""
+        response = super().form_valid(form)
+        history.log_change(
+            self.request.user,
+            self.object,
+            history.construct_change_message(form, None, add=False),
+        )
+        return response
+
 
 class UserSetPasswordView(LoginRequiredMixin, FormView):
     """Allow a logged-in user to set a new password without providing the old one.
@@ -186,6 +197,11 @@ class UserSetPasswordView(LoginRequiredMixin, FormView):
     def form_valid(self, form):
         """Save the new password and keep the user logged in."""
         form.save()
+        history.log_change(
+            self.request.user,
+            self.request.user,
+            [history.note(gettext_noop("Changed their password."))],
+        )
         # Keep the user logged in after password change
         update_session_auth_hash(self.request, self.request.user)
         messages.success(self.request, _("Password updated successfully."))
@@ -229,6 +245,15 @@ class PasswordResetByEmailView(FormView):
                 temp_password = get_random_string(12)
                 user.set_password(temp_password)
                 user.save()
+                history.log_change(
+                    user,
+                    user,
+                    [
+                        history.note(
+                            gettext_noop("Requested a temporary password by email.")
+                        )
+                    ],
+                )
 
                 # Send the temporary password via email using the project's template
                 subject = _("Temporary password - Loefsys")

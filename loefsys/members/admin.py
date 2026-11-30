@@ -6,9 +6,10 @@ from django.core.exceptions import PermissionDenied, ValidationError
 from django.db.models import Exists, OuterRef, Subquery
 from django.db.utils import OperationalError
 from django.forms import BaseInlineFormSet, ModelMultipleChoiceField
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_lazy as _, gettext_noop
 
 from loefsys.admin_helpers import ExportableModelAdmin
+from loefsys.core import history
 from loefsys.privacy import pseudonymize_users
 
 from .models import Membership, Skippership, User, UserSkippership
@@ -176,7 +177,7 @@ class UserAdmin(ExportableModelAdmin, BaseUserAdmin):
         if not allowed:
             raise PermissionDenied
 
-        count = pseudonymize_users(queryset)
+        count = pseudonymize_users(queryset, by=request.user)
         messages.success(request, _("%d users pseudonymized") % count)
 
     fieldsets = (
@@ -319,6 +320,19 @@ class SkippershipAdmin(ExportableModelAdmin):
         if obj.parent_id is not None and "parent" in form.changed_data:
             count = backfill_required_skipperships(Skippership, UserSkippership)
             if count:
+                history.log_change(
+                    request.user,
+                    obj,
+                    [
+                        history.note(
+                            gettext_noop(
+                                "Added %(count)d required skipperships to existing"
+                                " skippers."
+                            ),
+                            count=count,
+                        )
+                    ],
+                )
                 messages.info(
                     request,
                     _("Added %(count)d required skipperships to existing skippers.")

@@ -157,7 +157,15 @@ def test_birthdays_stay_on_when_switching_views(member_page, live_server):
     """EVT-15: shown birthdays stay in every view, also earlier this week."""
     today = timezone.localdate()
     monday = today - timedelta(days=today.weekday())
-    for first_name, day in (("Joris", monday), ("Floor", monday + timedelta(days=6))):
+    # Keep both days in this month too, or the month list view won't show them
+    # in a week that spans two months.
+    first_of_month = today.replace(day=1)
+    last_of_month = (first_of_month + timedelta(days=31)).replace(day=1) - timedelta(
+        days=1
+    )
+    earlier = max(monday, first_of_month)
+    later = min(monday + timedelta(days=6), last_of_month)
+    for first_name, day in (("Joris", earlier), ("Floor", later)):
         factories.make_user(
             f"{first_name.lower()}.jarig@example.org",
             first_name,
