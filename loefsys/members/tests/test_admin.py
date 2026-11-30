@@ -1,15 +1,18 @@
 from datetime import date
 from typing import Any
 
+from django.contrib.admin.models import LogEntry
 from django.contrib.auth import get_user_model
 from django.forms import inlineformset_factory
 from django.test import TestCase
 from django.urls import reverse
 from django_dynamic_fixture import G
 
+from loefsys.core import history
 from loefsys.members.admin import MembershipFormSet
 from loefsys.members.models import Membership
 from loefsys.members.models.choices import MembershipTypes
+from loefsys.privacy import pseudonymize_users
 
 
 class MembershipInlineTestCase(TestCase):
@@ -155,3 +158,22 @@ class CurrentMembershipFilterTestCase(TestCase):
             '<td class="field-current_membership_type">Actief lidmaatschap</td>',
             html=True,
         )
+
+
+class PseudonymizeHistoryTestCase(TestCase):
+    """Pseudonymizing a member is logged and scrubs their name from the history."""
+
+    def test_pseudonymize_is_logged_and_scrubbed(self):
+        admin = G(get_user_model(), is_superuser=True)
+        member = G(get_user_model(), first_name="Invented", last_name="Sailor")
+        history.log_change(
+            admin, member, [history.changed([("first name", "Old", "Invented")])]
+        )
+        pseudonymize_users(get_user_model().objects.filter(pk=member.pk), by=admin)
+
+        entries = LogEntry.objects.filter(object_id=str(member.pk))
+        self.assertEqual(entries.count(), 2)
+        for entry in entries:
+            self.assertNotIn("Invented", entry.change_message)
+            self.assertNotIn("Invented", entry.object_repr)
+        self.assertIn("Pseudonymized", entries.latest("pk").change_message)
