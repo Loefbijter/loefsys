@@ -1,0 +1,4 @@
+{% load i18n %}{% for part in parts %}<p style="margin:0 0 4px">{{ part.text }}</p>{% if part.values %}
+<ul style="margin:0 0 8px;padding-left:16px">{% for label, old, new in part.values %}
+  <li style="list-style:disc"><strong>{{ label|capfirst }}</strong>: <del>{{ old }}</del> &rarr; {{ new }}</li>{% endfor %}
+</ul>{% endif %}{% endfor %}

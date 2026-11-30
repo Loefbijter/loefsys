@@ -14,6 +14,8 @@ from django.utils.text import slugify
 from django.utils.translation import gettext_lazy as _
 from openpyxl import Workbook
 
+from loefsys.core.history import HistoryAdminMixin
+
 DASHBOARD_PERMISSIONS = {
     "skippers": "members.view_userskippership",
     "reservations": "reservations.view_reservation",
@@ -543,8 +545,11 @@ class ExportableAdminMixin(_MixinBase):
         return str(raw_value)
 
 
-class ExportableModelAdmin(ExportableAdminMixin, admin.ModelAdmin):
-    """A ModelAdmin that supports Excel export and default list filters."""
+class ExportableModelAdmin(HistoryAdminMixin, ExportableAdminMixin, admin.ModelAdmin):
+    """A ModelAdmin with Excel export, default list filters and a detailed history.
+
+    See :class:`loefsys.core.history.HistoryAdminMixin` for the history.
+    """
 
     def __init__(self, *args, **kwargs):
         # ensure dashboard URL gets registered once (non-blocking)
