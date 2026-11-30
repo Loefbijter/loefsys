@@ -1666,6 +1666,14 @@ msgstr "Je tijdelijke wachtwoord is:"
 msgid "ZB POD link"
 msgstr "ZB POD-link"
 
+msgctxt "history entry"
+msgid "change"
+msgstr "wijziging"
+
+msgctxt "history entries"
+msgid "changes"
+msgstr "wijzigingen"
+
 msgid "created"
 msgstr "aangemaakt"
 

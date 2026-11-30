@@ -6,7 +6,8 @@ from django.contrib.contenttypes.models import ContentType
 from django.urls import NoReverseMatch
 from django.utils.html import format_html, format_html_join
 from django.utils.safestring import mark_safe
-from django.utils.translation import gettext_lazy as _
+from django.utils.text import Truncator
+from django.utils.translation import gettext_lazy as _, pgettext_lazy
 
 from loefsys.core.history import describe
 
@@ -45,6 +46,11 @@ class ViewableContentTypeFilter(admin.SimpleListFilter):
         if self.value():
             return queryset.filter(content_type_id=self.value())
         return queryset
+
+
+# Django calls these "log entries", which in Dutch reads like the boat logbook.
+LogEntry._meta.verbose_name = pgettext_lazy("history entry", "change")
+LogEntry._meta.verbose_name_plural = pgettext_lazy("history entries", "changes")
 
 
 @admin.register(LogEntry)
@@ -93,15 +99,16 @@ class LogEntryAdmin(admin.ModelAdmin):
     @admin.display(description=_("Object"), ordering="object_repr")
     def object_link(self, entry):
         """Link to the object, if it still exists and has an admin page."""
+        name = Truncator(entry.object_repr).chars(60)
         if entry.is_deletion():
-            return entry.object_repr
+            return name
         try:
             url = entry.get_admin_url()
         except NoReverseMatch:
             url = None
         if not url:
-            return entry.object_repr
-        return format_html('<a href="{}">{}</a>', url, entry.object_repr)
+            return name
+        return format_html('<a href="{}">{}</a>', url, name)
 
     @admin.display(description=_("Changes"))
     def changes(self, entry):
@@ -112,4 +119,7 @@ class LogEntryAdmin(admin.ModelAdmin):
             lines.extend(
                 (f"{label}: {old} \u2192 {new}",) for label, old, new in part["values"]
             )
-        return format_html_join(mark_safe("<br>"), "{}", lines)
+        return format_html(
+            '<div style="min-width:280px">{}</div>',
+            format_html_join(mark_safe("<br>"), "{}", lines),
+        )
