@@ -14,6 +14,7 @@ from django.utils.translation import gettext_lazy as _
 
 from loefsys.admin_helpers import ExportableModelAdmin
 
+from .history import logged_queue_promotions
 from .models import Event, EventOrganizer, EventRegistration, RegistrationFormField
 from .models.choices import RegistrationStatus
 from .models.registration import FORM_RESPONSE_PREFETCH
@@ -276,6 +277,18 @@ class EventAdmin(ExportableModelAdmin):
         return super().has_delete_permission(request, obj) and (
             obj is None or obj.category in allowed_categories(request.user)
         )
+
+    def save_model(self, request, obj, form, change):
+        """Log the registrations that move up from the queue as the event is saved.
+
+        Raising or clearing the capacity gives queued registrations a place, see
+        :meth:`.Event.fill_from_queue`.
+        """
+        if not change:
+            super().save_model(request, obj, form, change)
+            return
+        with logged_queue_promotions(request.user, obj):
+            super().save_model(request, obj, form, change)
 
     def save_related(self, request, form, formsets, change):
         """Make whoever creates an event one of its organizers.

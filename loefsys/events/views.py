@@ -11,10 +11,11 @@ from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
-from django.utils.translation import gettext as _
+from django.utils.translation import gettext as _, gettext_noop
 from django.views import View
 from django.views.generic import DetailView, FormView, TemplateView
 
+from loefsys.core import history
 from loefsys.core.http_user_type_hint import AuthenticatedHttpRequest
 from loefsys.core.templatetags.formatters import euro
 from loefsys.events.exceptions import NoUserObjectError
@@ -24,6 +25,7 @@ from loefsys.members.models.choices import MembershipTypes
 
 from .exceptions import RegistrationError
 from .forms import EventFieldsForm
+from .history import logged_queue_promotions
 from .models import Event, EventOrganizer, EventRegistration, RegistrationFormField
 from .models.choices import EventCategories, RegistrationStatus
 from .models.registration import FORM_RESPONSE_PREFETCH
@@ -126,6 +128,8 @@ class EventDetailView(LoginRequiredMixin, DetailView):
                 register.save()
             except IntegrityError:
                 print("Registration already exists")
+            else:
+                history.log_addition(user, register)
 
     def cancel_registration(self, request):
         """Cancel the registration for the current user and event."""
@@ -139,7 +143,13 @@ class EventDetailView(LoginRequiredMixin, DetailView):
         ):
             return
 
-        self.get_registration_for_current_user().cancel()
+        registration = self.get_registration_for_current_user()
+        before = history.snapshot(registration, "status")
+        with logged_queue_promotions(request.user, event):
+            registration.cancel()
+        history.log_change(
+            request.user, registration, history.model_changes(registration, before)
+        )
 
     def get_registration_for_current_user(self):
         """Get active registrations for logged in user."""
@@ -291,6 +301,7 @@ class RegistrationFormView(LoginRequiredMixin, FormView):
                 costs_paid=0.00,
             )
             registration.save()
+            history.log_addition(contact, registration)
             return registration
         except EventRegistration.MultipleObjectsReturned as error:
             raise RegistrationError(
@@ -330,6 +341,12 @@ class RegistrationFormView(LoginRequiredMixin, FormView):
         for field_id, field_value in values:
             field = RegistrationFormField.objects.get(id=field_id)
             field.set_value_for(registration, field_value)
+        if form.has_changed():
+            history.log_change(
+                self.request.user,
+                registration,
+                [history.note(gettext_noop("Changed the registration form answers."))],
+            )
 
         return super().form_valid(form)
 
