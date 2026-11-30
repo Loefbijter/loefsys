@@ -100,6 +100,9 @@ msgstr "Accepteren"
 msgid "Account"
 msgstr "Account"
 
+msgid "Action"
+msgstr "Actie"
+
 msgid "Active"
 msgstr "Actief"
 
@@ -136,6 +139,9 @@ msgstr "%(count)d vereiste schipperschappen toegevoegd aan bestaande schippers."
 
 msgid "Added by organizer"
 msgstr "Toegevoegd door organisatie"
+
+msgid "Added."
+msgstr "Toegevoegd."
 
 msgid "Additional title for the user, editable by the board."
 msgstr "Extra titel voor de gebruiker, aan te passen door het bestuur."
@@ -332,6 +338,15 @@ msgstr "Wijzigen"
 msgid "Change reservation status"
 msgstr "Reserveringsstatus wijzigen"
 
+msgid "Changed the registration form answers."
+msgstr "Antwoorden op de inschrijfvragen gewijzigd."
+
+msgid "Changed their password."
+msgstr "Eigen wachtwoord gewijzigd."
+
+msgid "Changes"
+msgstr "Wijzigingen"
+
 msgid "Choose a boat or room"
 msgstr "Kies een boot of ruimte"
 
@@ -419,11 +434,17 @@ msgstr "Opheffingsdatum"
 msgid "Date of foundation"
 msgstr "Oprichtingsdatum"
 
+msgid "Date/time"
+msgstr "Datum/tijd"
+
 msgid "Datetime"
 msgstr "Datum en tijd"
 
 msgid "Delete reservation"
 msgstr "Verwijder reservering"
+
+msgid "Deleted."
+msgstr "Verwijderd."
 
 msgid "Denial reason"
 msgstr "Afwijsreden"
@@ -638,6 +659,9 @@ msgstr "Hier vind je een overzicht van de huidig ingeschreven deelnemers en cont
 msgid "Hide all answers"
 msgstr "Alle antwoorden verbergen"
 
+msgid "History"
+msgstr "Geschiedenis"
+
 msgid "Home"
 msgstr "Home"
 
@@ -834,6 +858,9 @@ msgstr "Meer info"
 msgid "Motor hours"
 msgstr "Motoruren"
 
+msgid "Moved up from the queue."
+msgstr "Doorgeschoven vanuit de wachtrij."
+
 msgid "My events"
 msgstr "Mijn events"
 
@@ -894,11 +921,17 @@ msgstr "Geen antwoord"
 msgid "No boat or room chosen yet"
 msgstr "Nog geen boot of ruimte gekozen"
 
+msgid "No changes to this object have been recorded yet."
+msgstr "Er zijn nog geen wijzigingen van dit object vastgelegd."
+
 msgid "No current membership"
 msgstr "Geen huidig lidmaatschap"
 
 msgid "No events to show"
 msgstr "Geen evenementen om te tonen"
+
+msgid "No fields changed."
+msgstr "Geen velden gewijzigd."
 
 msgid "No file chosen"
 msgstr "Geen bestand gekozen"
@@ -935,6 +968,9 @@ msgstr "Niet beschikbaar"
 
 msgid "Note"
 msgstr "Notitie"
+
+msgid "Object"
+msgstr "Object"
 
 msgid "Only required when you deny the reservation."
 msgstr "Alleen verplicht wanneer je de reservering weigert."
@@ -1068,6 +1104,9 @@ msgstr "Aanbieder"
 msgid "Pseudonymize selected users"
 msgstr "Geselecteerde gebruikers pseudonimiseren"
 
+msgid "Pseudonymized."
+msgstr "Gepseudonimiseerd."
+
 msgid "Published"
 msgstr "Gepubliceerd"
 
@@ -1149,6 +1188,9 @@ msgstr "Verwijderen"
 
 msgid "Request status"
 msgstr "Status aanvraag"
+
+msgid "Requested a temporary password by email."
+msgstr "Tijdelijk wachtwoord per e-mail aangevraagd."
 
 msgid "Required"
 msgstr "Verplicht"
@@ -1636,6 +1678,11 @@ msgstr "dd-mm-jjjj"
 msgid "description"
 msgstr "beschrijving"
 
+msgid "entry"
+msgid_plural "entries"
+msgstr[0] "vermelding"
+msgstr[1] "vermeldingen"
+
 msgid "event"
 msgstr "activiteit"
 
@@ -1665,6 +1712,9 @@ msgstr "lidmaatschappen"
 
 msgid "modified"
 msgstr "gewijzigd"
+
+msgid "object type"
+msgstr "objecttype"
 
 msgid "registration"
 msgstr "inschrijving"
