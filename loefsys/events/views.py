@@ -590,7 +590,15 @@ class MyEventOrganizerDetailView(LoginRequiredMixin, DetailView):
         context["attendees"] = with_details(registrations.active())
         # Same order as Event.fill_from_queue, so position 1 is the next one in.
         context["queue"] = with_details(registrations.queued().order_by("created"))
+        # Most recent first; a cancelled registration is not edited afterwards, so
+        # `modified` is when it was cancelled.
+        context["cancellations"] = with_details(
+            registrations.cancelled().order_by("-modified")
+        )
         context["has_form"] = self.object.has_form_fields
+        context["registration_statuses"] = RegistrationStatus
+        # Temporary, while the layouts are under review: ?layout=top|side|tabs.
+        context["layout"] = self.request.GET.get("layout", "top")
         context["event_categories"] = EventCategories
         context["training_event"] = self.object.category == EventCategories.TRAINING
         return context

@@ -1,0 +1,15 @@
+{# Variant 1: queue and cancellations side by side above the participants. #}
+<div class="dash">
+  <div class="col">
+    {% if queue or event.capacity or cancellations %}
+      <div class="panel-pair">
+        {% include 'events/includes/organizer/queue_panel.html' %}
+        {% include 'events/includes/organizer/cancellations_panel.html' %}
+      </div>
+    {% endif %}
+    {% include 'events/includes/organizer/participants_panel.html' %}
+  </div>
+  <div class="col">
+    {% include 'events/includes/organizer/details_panels.html' %}
+  </div>
+</div>

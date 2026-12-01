@@ -1,0 +1,5 @@
+{% load i18n %}
+<c-panel title="{% translate 'Participants' %}" icon="person-check" count="{{ attendees|length }}" class="participants">
+  <c-slot name="action">{% include 'events/includes/organizer/fold_all_button.html' %}</c-slot>
+  {% include 'events/includes/organizer/participants_list.html' %}
+</c-panel>

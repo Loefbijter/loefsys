@@ -1,0 +1,11 @@
+{% load i18n %}
+{% if queue %}
+  <p class="text-sm text-muted">{% translate "When a place opens up, the member at position 1 moves up to the participants." %}</p>
+  <div class="rows">
+    {% for registration in queue %}
+      {% include 'events/includes/organizer_registration_row.html' with position=forloop.counter %}
+    {% endfor %}
+  </div>
+{% else %}
+  <c-empty-state icon="hourglass" title="{% translate 'Nobody is in the queue.' %}" />
+{% endif %}

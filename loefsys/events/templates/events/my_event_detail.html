@@ -12,79 +12,14 @@
     <a href="{{ event_page_url }}" class="btn btn-secondary">{% translate "View event page" %}</a>
   </c-page-header>
 
-  <div class="dash">
-    <div class="col">
-      <c-panel title="{% translate 'Participants' %}" icon="person-check" count="{{ attendees|length }}" class="participants">
-        <c-slot name="action">
-          {% if has_form %}{% if attendees or queue %}
-            <button type="button" class="btn btn-ghost btn-sm" data-fold-all data-label-open="{% translate 'Show all answers' %}" data-label-close="{% translate 'Hide all answers' %}">{% translate "Show all answers" %}</button>
-          {% endif %}{% endif %}
-        </c-slot>
-        {% if training_event %}
-          <p><c-chip kind="info" icon="mortarboard">{% translate "Training: phone numbers and POD links visible" %}</c-chip></p>
-        {% endif %}
-
-        {% if attendees %}
-          <div class="rows">
-            {% for registration in attendees %}
-              {% include 'events/includes/organizer_registration_row.html' %}
-            {% endfor %}
-          </div>
-        {% else %}
-          <c-empty-state icon="person-plus" title="{% translate 'There are no registered participants for this event yet.' %}" />
-        {% endif %}
-      </c-panel>
-
-      {% if queue or event.capacity %}
-        <c-panel title="{% translate 'Queue' %}" icon="hourglass-split" count="{{ queue|length }}" class="queue">
-          {% if queue %}
-            <p class="text-sm text-muted">{% translate "When a place opens up, the member at position 1 moves up to the participants." %}</p>
-            <div class="rows">
-              {% for registration in queue %}
-                {% include 'events/includes/organizer_registration_row.html' with position=forloop.counter %}
-              {% endfor %}
-            </div>
-          {% else %}
-            <c-empty-state icon="hourglass" title="{% translate 'Nobody is in the queue.' %}" />
-          {% endif %}
-        </c-panel>
-      {% endif %}
-    </div>
-
-    <div class="col">
-      <c-panel>
-        <dl class="kv kv-compact kv-plain">
-          <dt>{% translate "Start" %}</dt>
-          <dd>{{ event.start|date:'D j M, H:i' }}</dd>
-          <dt>{% translate "End" %}</dt>
-          <dd>{{ event.end|date:'D j M, H:i' }}</dd>
-          {% if event.location %}
-            <dt>{% translate "Location" %}</dt>
-            <dd>{{ event.location }}</dd>
-          {% endif %}
-          <dt>{% translate "Registrations" %}</dt>
-          <dd>{% if event.capacity %}{{ attendees|length }} / {{ event.capacity }}{% else %}{{ attendees|length }}{% endif %}</dd>
-          {% if queue %}
-            <dt>{% translate "Queue" %}</dt>
-            <dd>{{ queue|length }}</dd>
-          {% endif %}
-        </dl>
-      </c-panel>
-
-      {% if event.eventorganizer.groups.all or event.eventorganizer.user.all %}
-        <c-panel title="{% translate 'Organizers' %}" icon="people">
-          <div class="badges">
-            {% for group in event.eventorganizer.groups.all %}
-              <c-badge icon="people">{{ group.name }}</c-badge>
-            {% endfor %}
-            {% for organizing_user in event.eventorganizer.user.all %}
-              <c-badge icon="person">{{ organizing_user.display_name }}</c-badge>
-            {% endfor %}
-          </div>
-        </c-panel>
-      {% endif %}
-    </div>
-  </div>
+  {% comment %}Temporary: ?layout=top|side|tabs switches between the layouts under review.{% endcomment %}
+  {% if layout == "side" %}
+    {% include 'events/includes/organizer/layout_side.html' %}
+  {% elif layout == "tabs" %}
+    {% include 'events/includes/organizer/layout_tabs.html' %}
+  {% else %}
+    {% include 'events/includes/organizer/layout_top.html' %}
+  {% endif %}
 </div>
 
 {% if has_form %}{% if attendees or queue %}

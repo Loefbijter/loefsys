@@ -1,6 +1,19 @@
-{% load i18n event_ui %}
+{% load i18n event_ui formatters %}
 {% url 'members:profile' slug=registration.contact.slug as profile_url %}
-{% if has_form or training_event %}
+{% if cancelled %}
+  <a class="row" href="{{ profile_url }}">
+    <c-avatar :user="registration.contact" />
+    <div class="row-body">
+      <div class="row-title">{{ registration.contact.display_name }}</div>
+      <div class="row-meta">
+        <span><i class="bi bi-x-circle" aria-hidden="true"></i> {% blocktranslate trimmed with date=registration.modified|date:'j M, H:i' %}Cancelled {{ date }}{% endblocktranslate %}</span>
+        {% if registration.status == registration_statuses.CANCELLED_FINE %}<c-chip kind="warn" icon="cash-coin">{% blocktranslate trimmed with fine=registration.fine_at_registration|euro %}Fine {{ fine }}{% endblocktranslate %}</c-chip>{% endif %}
+        {% if registration.contact_is_reunist %}{% include "events/includes/reunist_chip.html" %}{% endif %}
+      </div>
+    </div>
+    <div class="row-end"><i class="bi bi-chevron-right" aria-hidden="true"></i></div>
+  </a>
+{% elif has_form or training_event %}
   <details class="fold">
     <summary class="row">
       <c-avatar :user="registration.contact" />

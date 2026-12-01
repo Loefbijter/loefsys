@@ -1,0 +1,10 @@
+{% load i18n %}
+{% if cancellations %}
+  <div class="rows">
+    {% for registration in cancellations %}
+      {% include 'events/includes/organizer_registration_row.html' with cancelled=True %}
+    {% endfor %}
+  </div>
+{% else %}
+  <c-empty-state icon="x-circle" title="{% translate 'Nobody has cancelled.' %}" />
+{% endif %}

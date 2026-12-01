@@ -296,8 +296,15 @@ msgstr "Kosteloos afmelden tot %(deadline)s"
 msgid "Cancelation deadline"
 msgstr "Afmelddeadline"
 
+msgid "Cancellations"
+msgstr "Afmeldingen"
+
 msgid "Cancelled"
 msgstr "Afgemeld"
+
+#, python-format
+msgid "Cancelled %(date)s"
+msgstr "Afgemeld %(date)s"
 
 msgid "Cancelled and fined"
 msgstr "Afgemeld met boete"
@@ -561,6 +568,10 @@ msgstr "Filter op type"
 
 msgid "Fine"
 msgstr "Boete"
+
+#, python-format
+msgid "Fine %(fine)s"
+msgstr "Boete %(fine)s"
 
 msgid "Fine if participant does not show up."
 msgstr "Boete als de deelnemer niet komt opdagen."
@@ -923,6 +934,9 @@ msgstr "Nog geen schipperschappen."
 
 msgid "No upcoming events."
 msgstr "Geen aankomende evenementen."
+
+msgid "Nobody has cancelled."
+msgstr "Niemand heeft zich afgemeld."
 
 msgid "Nobody has signed up yet."
 msgstr "Nog niemand ingeschreven."
