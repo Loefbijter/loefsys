@@ -1,12 +1,13 @@
 """Module defining the views for events."""
 
-from datetime import date, timedelta
+import csv
+from datetime import date, datetime, timedelta
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import IntegrityError
 from django.db.models import Count, Exists, OuterRef, Q
-from django.http import JsonResponse
+from django.http import HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
 from django.utils import timezone
@@ -27,6 +28,7 @@ from .forms import EventFieldsForm
 from .models import Event, EventOrganizer, EventRegistration, RegistrationFormField
 from .models.choices import EventCategories, RegistrationStatus
 from .models.registration import FORM_RESPONSE_PREFETCH
+from .models.registration_form_field import format_answer
 
 
 class EventDetailView(LoginRequiredMixin, DetailView):
@@ -602,3 +604,122 @@ class MyEventOrganizerDetailView(LoginRequiredMixin, DetailView):
         context["event_categories"] = EventCategories
         context["training_event"] = self.object.category == EventCategories.TRAINING
         return context
+
+
+class MyEventResponsesView(MyEventOrganizerDetailView):
+    """All registrations of an organiser's event as one table of form answers.
+
+    ``?format=csv`` downloads the same table.
+    """
+
+    template_name = "events/my_event_responses.html"
+
+    def get_context_data(self, **kwargs):
+        """Return context with one row per registration and a summary per field."""
+        context = super().get_context_data(**kwargs)
+        fields = list(self.object.registrationformfield_set.all())
+        groups = (
+            ("active", _("Participant"), context["attendees"]),
+            ("queued", _("In queue"), context["queue"]),
+            ("cancelled", _("Cancelled"), context["cancellations"]),
+        )
+        rows = []
+        for status, status_label, registrations in groups:
+            for position, registration in enumerate(registrations, start=1):
+                answers = [
+                    {
+                        "value": value,
+                        "text": format_answer(value),
+                        "sort": answer_sort_key(value),
+                    }
+                    for _field, value in registration.form_fields
+                ]
+                rows.append(
+                    {
+                        "registration": registration,
+                        "status": status,
+                        "status_label": status_label,
+                        "position": position if status == "queued" else None,
+                        "answers": answers,
+                    }
+                )
+        context["fields"] = fields
+        context["rows"] = rows
+        context["summaries"] = [
+            summarise_answers(
+                field,
+                [
+                    row["answers"][i]["value"]
+                    for row in rows
+                    if row["status"] == "active"
+                ],
+            )
+            for i, field in enumerate(fields)
+        ]
+        context["my_event_url"] = reverse(
+            "events:my_events_event", kwargs={"slug": self.object.slug}
+        )
+        return context
+
+    def render_to_response(self, context, **response_kwargs):
+        """Return the table as CSV when asked for, otherwise as a page."""
+        if self.request.GET.get("format") != "csv":
+            return super().render_to_response(context, **response_kwargs)
+        response = HttpResponse(content_type="text/csv; charset=utf-8")
+        response["Content-Disposition"] = (
+            f'attachment; filename="{self.object.slug}.csv"'
+        )
+        response.write("﻿")  # So Excel reads the file as UTF-8.
+        writer = csv.writer(response)
+        writer.writerow(
+            [
+                _("Name"),
+                _("Email"),
+                _("Status"),
+                _("Registered"),
+                *[field.subject for field in context["fields"]],
+            ]
+        )
+        for row in context["rows"]:
+            registration = row["registration"]
+            writer.writerow(
+                [
+                    registration.contact.display_name,
+                    registration.contact.email,
+                    row["status_label"],
+                    date_format(
+                        timezone.localtime(registration.created), "DATETIME_FORMAT"
+                    ),
+                    *[answer["text"] for answer in row["answers"]],
+                ]
+            )
+        return response
+
+
+def answer_sort_key(value) -> str:
+    """Return a key that sorts answers of one field sensibly as text.
+
+    Numbers are zero-padded and dates are ISO formatted, so a plain string
+    comparison in the browser orders them correctly. Unanswered sorts last.
+    """
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "1" if value else "0"
+    if isinstance(value, int):
+        return f"{value + 10**12:013d}"
+    if isinstance(value, datetime):
+        return value.isoformat()
+    return str(value).casefold()
+
+
+def summarise_answers(field, values) -> dict:
+    """Summarise the participants' answers to ``field`` for the overview tiles."""
+    answered = [value for value in values if value not in (None, "")]
+    summary = {"field": field, "answered": len(answered), "total": len(values)}
+    if field.type == field.BOOLEAN_FIELD:
+        summary["yes"] = sum(1 for value in answered if value is True)
+        summary["no"] = sum(1 for value in answered if value is False)
+    elif field.type == field.INTEGER_FIELD:
+        summary["sum"] = sum(answered)
+    return summary

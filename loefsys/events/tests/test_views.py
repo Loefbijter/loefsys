@@ -18,6 +18,7 @@ from loefsys.events.models import (
     RegistrationFormField,
 )
 from loefsys.events.models.choices import EventCategories, RegistrationStatus
+from loefsys.events.models.registration_form_field import TextRegistrationInformation
 from loefsys.groups.models import Committee
 from loefsys.groups.models.membership import GroupMembership
 from loefsys.members.models import Membership
@@ -419,6 +420,59 @@ class MyEventsFeatureTestCase(TestCase):
             reverse("events:my_events_event", kwargs={"slug": self.event.slug})
         )
         self.assertEqual(response.status_code, 404)
+
+
+class OrganizerResponsesTableTestCase(MyEventsFeatureTestCase):
+    """The organiser's table of registrations, their status and form answers."""
+
+    def setUp(self):
+        super().setUp()
+        self.field = G(
+            RegistrationFormField, event=self.event, type="text", subject="Dieetwens"
+        )
+        registration = EventRegistration.objects.get(contact=self.attendee)
+        TextRegistrationInformation.objects.create(
+            registration=registration, field=self.field, value="Vegetarisch"
+        )
+        self.cancelled = G(get_user_model(), first_name="Afgemelde", last_name="Lid")
+        G(
+            EventRegistration,
+            event=self.event,
+            contact=self.cancelled,
+            status=RegistrationStatus.CANCELLED_FINE,
+        )
+
+    def url(self, query=""):
+        slug = self.event.slug
+        return reverse("events:my_events_responses", kwargs={"slug": slug}) + query
+
+    def test_table_lists_every_registration_with_answers(self):
+        response = self.client.get(self.url())
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, "Dieetwens")
+        self.assertContains(response, "Vegetarisch")
+        self.assertContains(response, self.attendee.display_name)
+        self.assertContains(response, self.cancelled.display_name)
+
+    def test_organiser_page_links_to_the_table(self):
+        response = self.client.get(
+            reverse("events:my_events_event", kwargs={"slug": self.event.slug})
+        )
+        self.assertContains(response, self.url())
+
+    def test_csv_download_has_a_row_per_registration(self):
+        response = self.client.get(self.url("?format=csv"))
+        self.assertEqual(response["Content-Type"], "text/csv; charset=utf-8")
+        lines = response.content.decode("utf-8-sig").strip().splitlines()
+        self.assertEqual(len(lines), 3)
+        self.assertIn("Dieetwens", lines[0])
+        self.assertIn("Vegetarisch", lines[1])
+        self.assertIn("Afgemeld", lines[2])
+
+    def test_non_organizer_gets_no_access(self):
+        self.client.force_login(self.attendee)
+        self.assertEqual(self.client.get(self.url()).status_code, 404)
+        self.assertEqual(self.client.get(self.url("?format=csv")).status_code, 404)
 
 
 class OrganizerLinkOnEventPageTestCase(MyEventsFeatureTestCase):

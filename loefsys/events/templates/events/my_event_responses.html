@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+{% load i18n event_ui %}
+
+{% block title %}{% translate "Responses" %} · {{ event.title }}{% endblock %}
+
+{% block main_class %}{% endblock %}
+
+{% block content %}
+<div class="page">
+  {% translate "Every registration with its answers. Sort by clicking a column, or narrow the list with the filters." as header_sub %}
+  <c-page-header eyebrow="{{ event.title }}" title="{% translate 'Responses' %}" :sub="header_sub">
+    <a href="{{ my_event_url }}" class="btn btn-secondary"><i class="bi bi-arrow-left" aria-hidden="true"></i> {% translate "Back to overview" %}</a>
+    <a href="?format=csv" class="btn btn-primary"><i class="bi bi-download" aria-hidden="true"></i> {% translate "Download CSV" %}</a>
+  </c-page-header>
+
+  {% if summaries %}
+    <div class="answer-tiles">
+      {% for summary in summaries %}
+        <c-panel class="answer-tile">
+          <div class="answer-tile-q">{{ summary.field.subject }}</div>
+          {% if summary.yes is not None %}
+            <div class="answer-tile-n">{{ summary.yes }} <span>{% translate "yes" %}</span> · {{ summary.no }} <span>{% translate "no" %}</span></div>
+          {% elif summary.sum is not None %}
+            <div class="answer-tile-n">{{ summary.sum }} <span>{% translate "in total" %}</span></div>
+          {% else %}
+            <div class="answer-tile-n">{{ summary.answered }} <span>{% blocktranslate trimmed count total=summary.total %}of {{ total }} answered{% plural %}of {{ total }} answered{% endblocktranslate %}</span></div>
+          {% endif %}
+          <div class="answer-tile-note">{% translate "Participants only" %}</div>
+        </c-panel>
+      {% endfor %}
+    </div>
+  {% endif %}
+
+  <c-panel class="responses" data-responses>
+    <div class="responses-tools">
+      <label class="field responses-search">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input type="search" placeholder="{% translate 'Search names and answers' %}" aria-label="{% translate 'Search names and answers' %}" data-search>
+      </label>
+      <div class="seg" role="group" aria-label="{% translate 'Status' %}">
+        <button type="button" aria-pressed="true" data-status="active">{% translate "Participants" %} <span class="seg-count">{{ attendees|length }}</span></button>
+        <button type="button" aria-pressed="false" data-status="queued">{% translate "Queue" %} <span class="seg-count">{{ queue|length }}</span></button>
+        <button type="button" aria-pressed="false" data-status="cancelled">{% translate "Cancelled" %} <span class="seg-count">{{ cancellations|length }}</span></button>
+        <button type="button" aria-pressed="false" data-status="all">{% translate "All" %} <span class="seg-count">{{ rows|length }}</span></button>
+      </div>
+    </div>
+    {% if fields %}
+      <div class="responses-filters">
+        {% for field in fields %}
+          <label class="field field-sm">
+            <span class="responses-filter-label">{{ field.subject }}</span>
+            <select data-filter="{{ forloop.counter0 }}">
+              <option value="">{% translate "Any" %}</option>
+              {% if field.type == field.BOOLEAN_FIELD %}
+                <option value="1">{% translate "Yes" %}</option>
+                <option value="0">{% translate "No" %}</option>
+              {% else %}
+                <option value="answered">{% translate "Answered" %}</option>
+                <option value="empty">{% translate "No answer" %}</option>
+              {% endif %}
+            </select>
+          </label>
+        {% endfor %}
+        <button type="button" class="btn btn-ghost btn-sm" data-reset hidden>{% translate "Clear filters" %}</button>
+      </div>
+    {% endif %}
+
+    <div class="table-wrap">
+      <table class="table">
+        <thead>
+          <tr>
+            <th scope="col" aria-sort="ascending"><button type="button" data-sort="name">{% translate "Name" %}<i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
+            <th scope="col" class="col-status"><button type="button" data-sort="status">{% translate "Status" %}<i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
+            {% for field in fields %}
+              <th scope="col"><button type="button" data-sort="{{ forloop.counter0 }}">{{ field.subject }}<i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
+            {% endfor %}
+            <th scope="col"><button type="button" data-sort="created">{% translate "Registered" %}<i class="bi bi-arrow-down-up" aria-hidden="true"></i></button></th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+            {% with registration=row.registration %}
+              <tr data-status="{{ row.status }}" data-name="{{ registration.contact.display_name|lower }}" data-created="{{ registration.created|date:'c' }}" data-status-order="{{ forloop.counter }}" data-text="{{ registration.contact.display_name|lower }} {{ registration.contact.email|lower }}{% for answer in row.answers %} {{ answer.text|lower }}{% endfor %}">
+                <th scope="row">
+                  <a href="{% url 'members:profile' slug=registration.contact.slug %}" class="table-person">
+                    <span class="table-person-name">{{ registration.contact.display_name }}</span>
+                    <span class="table-person-sub">{{ registration.contact.email }}</span>
+                  </a>
+                </th>
+                <td class="col-status">
+                  {% if row.status == "active" %}<c-chip kind="ok">{{ row.status_label }}</c-chip>
+                  {% elif row.status == "queued" %}<c-chip kind="info" icon="hourglass-split">{% blocktranslate trimmed with position=row.position %}Position {{ position }}{% endblocktranslate %}</c-chip>
+                  {% else %}<c-chip kind="{% if registration.status == registration_statuses.CANCELLED_FINE %}warn{% endif %}" icon="x-circle">{{ row.status_label }}</c-chip>{% endif %}
+                </td>
+                {% for answer in row.answers %}
+                  <td data-answer="{{ answer.sort }}" data-bool="{% if answer.value is True %}1{% elif answer.value is False %}0{% endif %}">
+                    {% if answer.text %}{{ answer.text }}{% else %}<span class="answer-empty">–</span>{% endif %}
+                  </td>
+                {% endfor %}
+                <td class="col-date">{{ registration.created|date:'j M, H:i' }}</td>
+              </tr>
+            {% endwith %}
+          {% endfor %}
+        </tbody>
+      </table>
+      <div data-no-results hidden>
+        <c-empty-state icon="funnel" title="{% translate 'No registrations match these filters.' %}" />
+      </div>
+    </div>
+    <p class="text-sm text-muted" data-count aria-live="polite"></p>
+  </c-panel>
+</div>
+
+{% translate "Showing %(shown)s of %(total)s" as count_label %}{{ count_label|json_script:"count-label" }}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    const root = document.querySelector('[data-responses]');
+    const tbody = root.querySelector('tbody');
+    const rows = Array.from(tbody.rows);
+    const search = root.querySelector('[data-search]');
+    const statusButtons = Array.from(root.querySelectorAll('[data-status]')).filter(function (el) { return el.tagName === 'BUTTON'; });
+    const filters = Array.from(root.querySelectorAll('[data-filter]'));
+    const reset = root.querySelector('[data-reset]');
+    const empty = root.querySelector('[data-no-results]');
+    const count = root.querySelector('[data-count]');
+    const countLabel = JSON.parse(document.getElementById('count-label').textContent);
+    let status = 'active';
+    let sortKey = 'name';
+    let sortDir = 1;
+
+    const answerCell = function (row, i) { return row.querySelectorAll('td[data-answer]')[i]; };
+    const keyOf = function (row, key) {
+      if (key === 'name') return row.dataset.name;
+      if (key === 'created') return row.dataset.created;
+      if (key === 'status') return row.dataset.statusOrder.padStart(6, '0');
+      return answerCell(row, Number(key)).dataset.answer;
+    };
+
+    const apply = function () {
+      const q = search.value.trim().toLowerCase();
+      let shown = 0;
+      let inStatus = 0;
+      rows.forEach(function (row) {
+        const statusOk = status === 'all' || row.dataset.status === status;
+        if (statusOk) inStatus += 1;
+        let ok = statusOk && (!q || row.dataset.text.includes(q));
+        filters.forEach(function (select) {
+          if (!ok || !select.value) return;
+          const cell = answerCell(row, Number(select.dataset.filter));
+          if (select.value === 'answered') ok = cell.dataset.answer !== '';
+          else if (select.value === 'empty') ok = cell.dataset.answer === '';
+          else ok = cell.dataset.bool === select.value;
+        });
+        row.hidden = !ok;
+        if (ok) shown += 1;
+      });
+      empty.hidden = shown > 0;
+      reset.hidden = !(q || filters.some(function (select) { return select.value; }));
+      count.textContent = countLabel.replace('%(shown)s', shown).replace('%(total)s', inStatus);
+    };
+
+    const sort = function () {
+      const sorted = rows.slice().sort(function (a, b) {
+        const ka = keyOf(a, sortKey);
+        const kb = keyOf(b, sortKey);
+        // Unanswered always last, whichever way the column is sorted.
+        if (ka === '' && kb !== '') return 1;
+        if (kb === '' && ka !== '') return -1;
+        return ka.localeCompare(kb, undefined, { numeric: true }) * sortDir;
+      });
+      sorted.forEach(function (row) { tbody.appendChild(row); });
+      root.querySelectorAll('th[scope="col"]').forEach(function (th) {
+        const button = th.querySelector('button');
+        const active = button.dataset.sort === sortKey;
+        if (active) th.setAttribute('aria-sort', sortDir === 1 ? 'ascending' : 'descending');
+        else th.removeAttribute('aria-sort');
+        button.querySelector('.bi').className = 'bi ' + (active ? (sortDir === 1 ? 'bi-arrow-up' : 'bi-arrow-down') : 'bi-arrow-down-up');
+      });
+    };
+
+    root.querySelectorAll('[data-sort]').forEach(function (button) {
+      button.addEventListener('click', function () {
+        if (sortKey === button.dataset.sort) sortDir = -sortDir;
+        else { sortKey = button.dataset.sort; sortDir = 1; }
+        sort();
+      });
+    });
+    statusButtons.forEach(function (button) {
+      button.addEventListener('click', function () {
+        status = button.dataset.status;
+        statusButtons.forEach(function (b) { b.setAttribute('aria-pressed', b === button ? 'true' : 'false'); });
+        apply();
+      });
+    });
+    search.addEventListener('input', apply);
+    filters.forEach(function (select) { select.addEventListener('change', apply); });
+    reset.addEventListener('click', function () {
+      search.value = '';
+      filters.forEach(function (select) { select.value = ''; });
+      apply();
+    });
+    sort();
+    apply();
+  });
+</script>
+{% endblock %}
