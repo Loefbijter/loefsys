@@ -54,13 +54,12 @@ class EventDetailView(LoginRequiredMixin, DetailView):
             The number of active registrations for this event.
         context.registration_disabled : bool
             Whether the registration button should be disabled.
-        context.can_view_attendees : bool
-            Whether the current user is allowed to see the attendee list.
-        context.attendees : QuerySet[EventRegistration] | None
-            The active registrations for this event, if the user has permission.
+        context.attendees : QuerySet[EventRegistration]
+            The confirmed registrations for this event in sign-up order. Every
+            logged-in user who can view the event sees who is coming; queued and
+            cancelled registrations are left out.
         """
         user_registration = self.get_registration_for_current_user()
-        can_view_attendees = self.request.user.has_perm("events.view_eventregistration")
 
         try:
             organizer = self.object.eventorganizer
@@ -81,12 +80,9 @@ class EventDetailView(LoginRequiredMixin, DetailView):
             "registration_disabled_reason": self.get_registration_disabled_reason(
                 user_registration
             ),
-            "can_view_attendees": can_view_attendees,
-            "attendees": (
-                self.object.eventregistration_set.active().select_related("contact")
-                if can_view_attendees
-                else None
-            ),
+            "attendees": self.object.eventregistration_set.active()
+            .select_related("contact")
+            .order_by("created"),
             "registration_form": self.get_registration_form(user_registration),
             "show_registration_modal": self.request.GET.get("show_registration_modal")
             == "1",
