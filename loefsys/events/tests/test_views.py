@@ -18,6 +18,7 @@ from loefsys.events.models import (
     RegistrationFormField,
 )
 from loefsys.events.models.choices import EventCategories, RegistrationStatus
+from loefsys.events.models.registration_form_field import TextRegistrationInformation
 from loefsys.groups.models import Committee
 from loefsys.groups.models.membership import GroupMembership
 from loefsys.members.models import Membership
@@ -446,6 +447,56 @@ class OrganizerRegistrationTabsTestCase(MyEventsFeatureTestCase):
         response = self.client.get(self.url())
         self.assertContains(response, 'id="tab-participants"')
         self.assertNotContains(response, 'id="tab-cancellations"')
+
+
+class OrganizerResponsesTableTestCase(MyEventsFeatureTestCase):
+    """The organiser's tables of form answers, one tab per registration status."""
+
+    def setUp(self):
+        super().setUp()
+        self.field = G(
+            RegistrationFormField, event=self.event, type="text", subject="Dieetwens"
+        )
+        registration = EventRegistration.objects.get(contact=self.attendee)
+        TextRegistrationInformation.objects.create(
+            registration=registration, field=self.field, value="Vegetarisch"
+        )
+        self.cancelled = G(get_user_model(), first_name="Afgemelde", last_name="Lid")
+        cancelled = G(EventRegistration, event=self.event, contact=self.cancelled)
+        # Saving recomputes the status, so set it directly.
+        EventRegistration.objects.filter(pk=cancelled.pk).update(
+            status=RegistrationStatus.CANCELLED_FINE
+        )
+
+    def url(self):
+        return reverse("events:my_events_responses", kwargs={"slug": self.event.slug})
+
+    def test_tables_split_registrations_by_status(self):
+        response = self.client.get(self.url())
+        self.assertEqual(response.status_code, 200)
+        tables = {table["key"]: table for table in response.context["tables"]}
+        self.assertEqual(list(tables), ["participants", "queue", "cancellations"])
+        participants = [
+            row["registration"].contact for row in tables["participants"]["rows"]
+        ]
+        self.assertIn(self.attendee, participants)
+        self.assertNotIn(self.cancelled, participants)
+        self.assertEqual(
+            [row["registration"].contact for row in tables["cancellations"]["rows"]],
+            [self.cancelled],
+        )
+        self.assertContains(response, "Dieetwens")
+        self.assertContains(response, "Vegetarisch")
+
+    def test_organiser_page_links_to_the_table(self):
+        response = self.client.get(
+            reverse("events:my_events_event", kwargs={"slug": self.event.slug})
+        )
+        self.assertContains(response, self.url())
+
+    def test_non_organizer_gets_no_access(self):
+        self.client.force_login(self.attendee)
+        self.assertEqual(self.client.get(self.url()).status_code, 404)
 
 
 class OrganizerLinkOnEventPageTestCase(MyEventsFeatureTestCase):

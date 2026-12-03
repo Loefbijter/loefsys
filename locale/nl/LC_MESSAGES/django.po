@@ -190,6 +190,12 @@ msgstr "Berichten"
 msgid "Answer the questions below to complete your registration."
 msgstr "Vul de vragen hieronder in om je inschrijving te voltooien."
 
+msgid "Answered"
+msgstr "Ingevuld"
+
+msgid "Any"
+msgstr "Alles"
+
 msgid "Apply"
 msgstr "Toepassen"
 
@@ -362,6 +368,9 @@ msgstr "Kies de periode"
 
 msgid "City"
 msgstr "Plaats"
+
+msgid "Clear filters"
+msgstr "Filters wissen"
 
 msgid "Close"
 msgstr "Sluiten"
@@ -536,6 +545,9 @@ msgstr "Events waar je niet voor bent ingeschreven"
 
 msgid "Events you are registered for"
 msgstr "Events waar je voor bent ingeschreven"
+
+msgid "Every registration with its answers. Sort by clicking a column, or narrow the list with the filters."
+msgstr "Alle inschrijvingen met hun antwoorden. Sorteer door op een kolom te klikken, of maak de lijst kleiner met de filters."
 
 msgid "Everything the association organises. Open an activity to sign up."
 msgstr "Alles wat de vereniging organiseert. Open een activiteit om je in te schrijven."
@@ -920,6 +932,9 @@ msgstr "Geen foto gekozen"
 msgid "No qualified skipper matches your search"
 msgstr "Geen bevoegde schipper gevonden"
 
+msgid "No registrations match these filters."
+msgstr "Geen inschrijvingen die aan deze filters voldoen."
+
 msgid "No skipper selected"
 msgstr "Geen schipper geselecteerd"
 
@@ -990,6 +1005,9 @@ msgstr "Deelnemers"
 msgid "Participants and PODs"
 msgstr "Deelnemers en POD's"
 
+msgid "Participants only"
+msgstr "Alleen deelnemers"
+
 msgid "Passive exceptional membership"
 msgstr "Passief buitengewoon lidmaatschap"
 
@@ -1043,6 +1061,9 @@ msgstr "Beschrijf de nieuwe schade als je aangeeft dat er nieuwe schade is."
 
 msgid "Please use the format <street> <number>"
 msgstr "Gebruik het formaat <straat> <huisnummer>"
+
+msgid "Position"
+msgstr "Plek"
 
 #, python-format
 msgid "Position %(position)s"
@@ -1207,6 +1228,12 @@ msgstr "Reserveren"
 msgid "Reset"
 msgstr "Reset"
 
+msgid "Responses"
+msgstr "Antwoorden"
+
+msgid "Responses table"
+msgstr "Antwoorden als tabel"
+
 msgid "Right"
 msgstr "Rechts"
 
@@ -1236,6 +1263,9 @@ msgstr "Zoek en kies een schipper"
 
 msgid "Search for a skipper"
 msgstr "Zoek een schipper"
+
+msgid "Search names and answers"
+msgstr "Zoek op naam of antwoord"
 
 msgid "Search skipper..."
 msgstr "Zoek schipper..."
@@ -1290,6 +1320,10 @@ msgstr "Alleen bijnaam tonen"
 
 msgid "Show the nickname and last name"
 msgstr "Bijnaam en achternaam tonen"
+
+#, python-format
+msgid "Showing %%(shown)s of %%(total)s"
+msgstr "%%(shown)s van %%(total)s getoond"
 
 msgid "Site administration"
 msgstr "Sitebeheer"
@@ -1665,6 +1699,9 @@ msgstr "activiteiten"
 msgid "groups"
 msgstr "groepen"
 
+msgid "in total"
+msgstr "in totaal"
+
 msgid "last changed"
 msgstr "laatst gewijzigd"
 
@@ -1679,6 +1716,15 @@ msgstr "lidmaatschappen"
 
 msgid "modified"
 msgstr "gewijzigd"
+
+msgid "no"
+msgstr "nee"
+
+#, python-format
+msgid "of %(total)s answered"
+msgid_plural "of %(total)s answered"
+msgstr[0] "van %(total)s ingevuld"
+msgstr[1] "van %(total)s ingevuld"
 
 msgid "registration"
 msgstr "inschrijving"
@@ -1703,3 +1749,6 @@ msgstr "gebruiker"
 
 msgid "users"
 msgstr "gebruikers"
+
+msgid "yes"
+msgstr "ja"
