@@ -2,7 +2,6 @@ import tempfile
 from datetime import UTC, datetime, timedelta
 
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test import TestCase, override_settings
@@ -21,7 +20,7 @@ from loefsys.events.models.choices import EventCategories, RegistrationStatus
 from loefsys.groups.models import Committee
 from loefsys.groups.models.membership import GroupMembership
 from loefsys.members.models import Membership
-from loefsys.members.models.choices import MembershipTypes
+from loefsys.members.models.choices import DisplayNamePreferences, MembershipTypes
 
 
 class EventDetailAttendeesTestCase(TestCase):
@@ -38,23 +37,69 @@ class EventDetailAttendeesTestCase(TestCase):
             cancelation_deadline=now + timedelta(days=6),
             published=True,
         )
-        self.attendee = G(get_user_model())
+        self.attendee = G(
+            get_user_model(),
+            first_name="Femke",
+            last_name="Zeewind",
+            nickname="",
+            display_name_preference=DisplayNamePreferences.FULL,
+            picture=None,
+        )
         G(EventRegistration, event=self.event, contact=self.attendee)
         self.viewer = G(get_user_model())
         self.client.force_login(self.viewer)
 
-    def test_attendees_hidden_without_permission(self):
-        """Attendee grid should not render without the view_eventregistration perm."""
+    def test_attendees_visible_without_permission(self):
+        """Any logged-in member who can view the event sees who is coming."""
         response = self.client.get(self.event.get_absolute_url())
-        self.assertFalse(response.context["can_view_attendees"])
+        self.assertEqual(
+            [r.contact for r in response.context["attendees"]], [self.attendee]
+        )
+        self.assertContains(response, "tile-name")
+        self.assertContains(response, "Femke Zeewind")
+        self.assertContains(
+            response, reverse("members:profile", kwargs={"slug": self.attendee.slug})
+        )
 
-    def test_attendees_visible_with_permission(self):
-        """Attendee grid renders for users with the view_eventregistration perm."""
-        perm = Permission.objects.get(codename="view_eventregistration")
-        self.viewer.user_permissions.add(perm)
+    def test_queued_and_cancelled_registrations_are_left_out(self):
+        """Only confirmed registrations show up in the grid."""
+        for status, first_name in (
+            (RegistrationStatus.QUEUED, "Joost"),
+            (RegistrationStatus.CANCELLED_NOFINE, "Lotte"),
+            (RegistrationStatus.CANCELLED_FINE, "Bram"),
+        ):
+            registration = G(
+                EventRegistration,
+                event=self.event,
+                contact=G(get_user_model(), first_name=first_name),
+            )
+            # save() derives the status itself, so set it afterwards.
+            EventRegistration.objects.filter(pk=registration.pk).update(status=status)
         response = self.client.get(self.event.get_absolute_url())
-        self.assertTrue(response.context["can_view_attendees"])
-        self.assertIn(self.attendee, [r.contact for r in response.context["attendees"]])
+        self.assertEqual(
+            [r.contact for r in response.context["attendees"]], [self.attendee]
+        )
+        for first_name in ("Joost", "Lotte", "Bram"):
+            self.assertNotContains(response, first_name)
+
+    def test_attendees_in_sign_up_order(self):
+        """Tiles follow the order in which members signed up."""
+        later = G(get_user_model(), first_name="Anouk")
+        registration = G(EventRegistration, event=self.event, contact=later)
+        EventRegistration.objects.filter(pk=registration.pk).update(
+            created=timezone.now() + timedelta(minutes=5)
+        )
+        response = self.client.get(self.event.get_absolute_url())
+        self.assertEqual(
+            [r.contact for r in response.context["attendees"]], [self.attendee, later]
+        )
+
+    def test_empty_state_without_attendees(self):
+        """An event without registrations shows the empty state."""
+        EventRegistration.objects.all().delete()
+        response = self.client.get(self.event.get_absolute_url())
+        self.assertNotContains(response, "tile-name")
+        self.assertContains(response, "Nog niemand ingeschreven.")
 
 
 class EventFillerViewTestCase(TestCase):
