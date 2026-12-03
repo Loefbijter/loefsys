@@ -1,6 +1,0 @@
-{% load i18n %}
-{% if cancellations %}
-  <c-panel title="{% translate 'Cancellations' %}" icon="x-circle" count="{{ cancellations|length }}" class="cancellations">
-    {% include 'events/includes/organizer/cancellations_list.html' %}
-  </c-panel>
-{% endif %}

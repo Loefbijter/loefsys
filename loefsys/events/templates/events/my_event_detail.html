@@ -9,18 +9,45 @@
 <div class="page">
   {% translate "Here you will find an overview of the currently registered participants and their contact information." as header_sub %}
   <c-page-header eyebrow="{{ event.get_category_display }} · {% if event.start.date == event.end.date %}{{ event.start|date:'l j F' }}{% else %}{{ event.start|date:'D j M' }} – {{ event.end|date:'D j M' }}{% endif %}" :title="event.title" :sub="header_sub">
-    {% if has_form %}<a href="{% url 'events:my_events_responses' slug=event.slug %}" class="btn btn-secondary"><i class="bi bi-table" aria-hidden="true"></i> {% translate "Responses table" %}</a>{% endif %}
     <a href="{{ event_page_url }}" class="btn btn-secondary">{% translate "View event page" %}</a>
   </c-page-header>
 
-  {% comment %}Temporary: ?layout=top|side|tabs switches between the layouts under review.{% endcomment %}
-  {% if layout == "side" %}
-    {% include 'events/includes/organizer/layout_side.html' %}
-  {% elif layout == "tabs" %}
-    {% include 'events/includes/organizer/layout_tabs.html' %}
-  {% else %}
-    {% include 'events/includes/organizer/layout_top.html' %}
-  {% endif %}
+  {# Participants, queue and cancellations as tabs in one panel. #}
+  <div class="dash">
+    <div class="col">
+      <section class="panel participants" data-tabs>
+        <div class="panel-h">
+          <div class="seg seg-tabs" role="tablist" aria-label="{% translate 'Registrations' %}">
+            <button type="button" role="tab" id="tab-participants" aria-controls="tabpanel-participants" aria-selected="true" data-tab="participants"><i class="bi bi-person-check" aria-hidden="true"></i> {% translate "Participants" %} <span class="seg-count">{{ attendees|length }}</span></button>
+            {% if queue or event.capacity %}
+              <button type="button" role="tab" id="tab-queue" aria-controls="tabpanel-queue" aria-selected="false" data-tab="queue"><i class="bi bi-hourglass-split" aria-hidden="true"></i> {% translate "Queue" %} <span class="seg-count">{{ queue|length }}</span></button>
+            {% endif %}
+            {% if cancellations %}
+              <button type="button" role="tab" id="tab-cancellations" aria-controls="tabpanel-cancellations" aria-selected="false" data-tab="cancellations"><i class="bi bi-x-circle" aria-hidden="true"></i> {% translate "Cancellations" %} <span class="seg-count">{{ cancellations|length }}</span></button>
+            {% endif %}
+          </div>
+          {% include 'events/includes/organizer/fold_all_button.html' %}
+        </div>
+        <div role="tabpanel" id="tabpanel-participants" aria-labelledby="tab-participants" class="tabpanel">
+          {% include 'events/includes/organizer/participants_list.html' %}
+        </div>
+        {% if queue or event.capacity %}
+          <div role="tabpanel" id="tabpanel-queue" aria-labelledby="tab-queue" class="tabpanel" hidden>
+            {% include 'events/includes/organizer/queue_list.html' %}
+          </div>
+        {% endif %}
+        {% if cancellations %}
+          <div role="tabpanel" id="tabpanel-cancellations" aria-labelledby="tab-cancellations" class="tabpanel" hidden>
+            {% include 'events/includes/organizer/cancellations_list.html' %}
+          </div>
+        {% endif %}
+      </section>
+    </div>
+    <div class="col">
+      {% include 'events/includes/organizer/details_panels.html' %}
+    </div>
+  </div>
+  {% include 'events/includes/tabs_script.html' %}
 </div>
 
 {% if has_form %}{% if attendees or queue %}

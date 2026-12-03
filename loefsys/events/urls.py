@@ -9,7 +9,6 @@ from .views import (
     EventFeedView,
     EventFillerView,
     MyEventOrganizerDetailView,
-    MyEventResponsesView,
     MyEventsView,
     RegistrationFormView,
 )
@@ -22,11 +21,6 @@ urlpatterns = [
         "organized/<slug:slug>/",
         MyEventOrganizerDetailView.as_view(),
         name="my_events_event",
-    ),
-    path(
-        "organized/<slug:slug>/responses/",
-        MyEventResponsesView.as_view(),
-        name="my_events_responses",
     ),
     path(
         "<slug:slug>/registration/", RegistrationFormView.as_view(), name="registration"

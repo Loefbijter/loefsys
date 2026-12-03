@@ -1,6 +1,0 @@
-{% load i18n %}
-{% if queue or event.capacity %}
-  <c-panel title="{% translate 'Queue' %}" icon="hourglass-split" count="{{ queue|length }}" class="queue">
-    {% include 'events/includes/organizer/queue_list.html' %}
-  </c-panel>
-{% endif %}
