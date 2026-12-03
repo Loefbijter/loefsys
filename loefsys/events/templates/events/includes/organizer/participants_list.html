@@ -1,0 +1,13 @@
+{% load i18n %}
+{% if training_event %}
+  <p><c-chip kind="info" icon="mortarboard">{% translate "Training: phone numbers and POD links visible" %}</c-chip></p>
+{% endif %}
+{% if attendees %}
+  <div class="rows">
+    {% for registration in attendees %}
+      {% include 'events/includes/organizer_registration_row.html' %}
+    {% endfor %}
+  </div>
+{% else %}
+  <c-empty-state icon="person-plus" title="{% translate 'There are no registered participants for this event yet.' %}" />
+{% endif %}

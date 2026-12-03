@@ -1,0 +1,36 @@
+{% load i18n %}
+<c-panel>
+  <dl class="kv kv-compact kv-plain">
+    <dt>{% translate "Start" %}</dt>
+    <dd>{{ event.start|date:'D j M, H:i' }}</dd>
+    <dt>{% translate "End" %}</dt>
+    <dd>{{ event.end|date:'D j M, H:i' }}</dd>
+    {% if event.location %}
+      <dt>{% translate "Location" %}</dt>
+      <dd>{{ event.location }}</dd>
+    {% endif %}
+    <dt>{% translate "Registrations" %}</dt>
+    <dd>{% if event.capacity %}{{ attendees|length }} / {{ event.capacity }}{% else %}{{ attendees|length }}{% endif %}</dd>
+    {% if queue %}
+      <dt>{% translate "Queue" %}</dt>
+      <dd>{{ queue|length }}</dd>
+    {% endif %}
+    {% if cancellations %}
+      <dt>{% translate "Cancellations" %}</dt>
+      <dd>{{ cancellations|length }}</dd>
+    {% endif %}
+  </dl>
+</c-panel>
+
+{% if event.eventorganizer.groups.all or event.eventorganizer.user.all %}
+  <c-panel title="{% translate 'Organizers' %}" icon="people">
+    <div class="badges">
+      {% for group in event.eventorganizer.groups.all %}
+        <c-badge icon="people">{{ group.name }}</c-badge>
+      {% endfor %}
+      {% for organizing_user in event.eventorganizer.user.all %}
+        <c-badge icon="person">{{ organizing_user.display_name }}</c-badge>
+      {% endfor %}
+    </div>
+  </c-panel>
+{% endif %}

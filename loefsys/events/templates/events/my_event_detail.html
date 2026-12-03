@@ -9,82 +9,46 @@
 <div class="page">
   {% translate "Here you will find an overview of the currently registered participants and their contact information." as header_sub %}
   <c-page-header eyebrow="{{ event.get_category_display }} · {% if event.start.date == event.end.date %}{{ event.start|date:'l j F' }}{% else %}{{ event.start|date:'D j M' }} – {{ event.end|date:'D j M' }}{% endif %}" :title="event.title" :sub="header_sub">
+    {% if has_form %}<a href="{% url 'events:my_events_responses' slug=event.slug %}" class="btn btn-secondary"><i class="bi bi-table" aria-hidden="true"></i> {% translate "Responses table" %}</a>{% endif %}
     <a href="{{ event_page_url }}" class="btn btn-secondary">{% translate "View event page" %}</a>
   </c-page-header>
 
+  {# Participants, queue and cancellations as tabs in one panel. #}
   <div class="dash">
     <div class="col">
-      <c-panel title="{% translate 'Participants' %}" icon="person-check" count="{{ attendees|length }}" class="participants">
-        <c-slot name="action">
-          {% if has_form %}{% if attendees or queue %}
-            <button type="button" class="btn btn-ghost btn-sm" data-fold-all data-label-open="{% translate 'Show all answers' %}" data-label-close="{% translate 'Hide all answers' %}">{% translate "Show all answers" %}</button>
-          {% endif %}{% endif %}
-        </c-slot>
-        {% if training_event %}
-          <p><c-chip kind="info" icon="mortarboard">{% translate "Training: phone numbers and POD links visible" %}</c-chip></p>
-        {% endif %}
-
-        {% if attendees %}
-          <div class="rows">
-            {% for registration in attendees %}
-              {% include 'events/includes/organizer_registration_row.html' %}
-            {% endfor %}
+      <section class="panel participants" data-tabs>
+        <div class="panel-h">
+          <div class="seg seg-tabs" role="tablist" aria-label="{% translate 'Registrations' %}">
+            <button type="button" role="tab" id="tab-participants" aria-controls="tabpanel-participants" aria-selected="true" data-tab="participants"><i class="bi bi-person-check" aria-hidden="true"></i> {% translate "Participants" %} <span class="seg-count">{{ attendees|length }}</span></button>
+            {% if queue or event.capacity %}
+              <button type="button" role="tab" id="tab-queue" aria-controls="tabpanel-queue" aria-selected="false" data-tab="queue"><i class="bi bi-hourglass-split" aria-hidden="true"></i> {% translate "Queue" %} <span class="seg-count">{{ queue|length }}</span></button>
+            {% endif %}
+            {% if cancellations %}
+              <button type="button" role="tab" id="tab-cancellations" aria-controls="tabpanel-cancellations" aria-selected="false" data-tab="cancellations"><i class="bi bi-x-circle" aria-hidden="true"></i> {% translate "Cancellations" %} <span class="seg-count">{{ cancellations|length }}</span></button>
+            {% endif %}
           </div>
-        {% else %}
-          <c-empty-state icon="person-plus" title="{% translate 'There are no registered participants for this event yet.' %}" />
+          {% include 'events/includes/organizer/fold_all_button.html' %}
+        </div>
+        <div role="tabpanel" id="tabpanel-participants" aria-labelledby="tab-participants" class="tabpanel">
+          {% include 'events/includes/organizer/participants_list.html' %}
+        </div>
+        {% if queue or event.capacity %}
+          <div role="tabpanel" id="tabpanel-queue" aria-labelledby="tab-queue" class="tabpanel" hidden>
+            {% include 'events/includes/organizer/queue_list.html' %}
+          </div>
         {% endif %}
-      </c-panel>
-
-      {% if queue or event.capacity %}
-        <c-panel title="{% translate 'Queue' %}" icon="hourglass-split" count="{{ queue|length }}" class="queue">
-          {% if queue %}
-            <p class="text-sm text-muted">{% translate "When a place opens up, the member at position 1 moves up to the participants." %}</p>
-            <div class="rows">
-              {% for registration in queue %}
-                {% include 'events/includes/organizer_registration_row.html' with position=forloop.counter %}
-              {% endfor %}
-            </div>
-          {% else %}
-            <c-empty-state icon="hourglass" title="{% translate 'Nobody is in the queue.' %}" />
-          {% endif %}
-        </c-panel>
-      {% endif %}
+        {% if cancellations %}
+          <div role="tabpanel" id="tabpanel-cancellations" aria-labelledby="tab-cancellations" class="tabpanel" hidden>
+            {% include 'events/includes/organizer/cancellations_list.html' %}
+          </div>
+        {% endif %}
+      </section>
     </div>
-
     <div class="col">
-      <c-panel>
-        <dl class="kv kv-compact kv-plain">
-          <dt>{% translate "Start" %}</dt>
-          <dd>{{ event.start|date:'D j M, H:i' }}</dd>
-          <dt>{% translate "End" %}</dt>
-          <dd>{{ event.end|date:'D j M, H:i' }}</dd>
-          {% if event.location %}
-            <dt>{% translate "Location" %}</dt>
-            <dd>{{ event.location }}</dd>
-          {% endif %}
-          <dt>{% translate "Registrations" %}</dt>
-          <dd>{% if event.capacity %}{{ attendees|length }} / {{ event.capacity }}{% else %}{{ attendees|length }}{% endif %}</dd>
-          {% if queue %}
-            <dt>{% translate "Queue" %}</dt>
-            <dd>{{ queue|length }}</dd>
-          {% endif %}
-        </dl>
-      </c-panel>
-
-      {% if event.eventorganizer.groups.all or event.eventorganizer.user.all %}
-        <c-panel title="{% translate 'Organizers' %}" icon="people">
-          <div class="badges">
-            {% for group in event.eventorganizer.groups.all %}
-              <c-badge icon="people">{{ group.name }}</c-badge>
-            {% endfor %}
-            {% for organizing_user in event.eventorganizer.user.all %}
-              <c-badge icon="person">{{ organizing_user.display_name }}</c-badge>
-            {% endfor %}
-          </div>
-        </c-panel>
-      {% endif %}
+      {% include 'events/includes/organizer/details_panels.html' %}
     </div>
   </div>
+  {% include 'events/includes/tabs_script.html' %}
 </div>
 
 {% if has_form %}{% if attendees or queue %}

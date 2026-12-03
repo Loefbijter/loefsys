@@ -1,0 +1,37 @@
+{% comment %}
+Tabs for any [data-tabs] panel: buttons with role="tab", data-tab and
+aria-controls pointing at their role="tabpanel". The open tab is kept in the
+URL hash, and the arrow keys move between tabs.
+{% endcomment %}
+<script>
+  document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('[data-tabs]').forEach(function (root) {
+      const tabs = Array.from(root.querySelectorAll('[role="tab"]'));
+      if (!tabs.length) return;
+      const select = function (name) {
+        tabs.forEach(function (tab) {
+          const on = tab.dataset.tab === name;
+          tab.setAttribute('aria-selected', on ? 'true' : 'false');
+          tab.tabIndex = on ? 0 : -1;
+          document.getElementById(tab.getAttribute('aria-controls')).hidden = !on;
+        });
+        root.dispatchEvent(new CustomEvent('tabchange', { detail: name }));
+      };
+      tabs.forEach(function (tab, i) {
+        tab.addEventListener('click', function () {
+          select(tab.dataset.tab);
+          history.replaceState(null, '', '#' + tab.dataset.tab);
+        });
+        tab.addEventListener('keydown', function (e) {
+          const step = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+          if (!step) return;
+          const next = tabs[(i + step + tabs.length) % tabs.length];
+          next.click();
+          next.focus();
+        });
+      });
+      const initial = location.hash.slice(1);
+      select(tabs.some(function (tab) { return tab.dataset.tab === initial; }) ? initial : tabs[0].dataset.tab);
+    });
+  });
+</script>

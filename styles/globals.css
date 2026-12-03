@@ -355,6 +355,17 @@
   .ava { width: 2.375rem; height: 2.375rem; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 0.8125rem; background: color-mix(in oklab, var(--loef-1) 22%, var(--surface)); color: var(--heading); flex: none; overflow: hidden; }
   .ava img { width: 100%; height: 100%; object-fit: cover; }
   .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.5rem; }
+  .ava-lg { width: 3.5rem; height: 3.5rem; font-size: 1.0625rem; }
+
+  /* <c-person-tile>: grid of members, e.g. who is coming to an event */
+  /* Names wrap in full; grid rows size to their tallest tile and every tile stretches to it. */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); align-items: stretch; gap: 0.5rem; }
+  .tile { display: grid; justify-items: center; align-content: start; gap: 0.5rem; padding: 0.875rem 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--surface); color: var(--heading); text-align: center; min-width: 0; }
+  a.tile:hover { border-color: color-mix(in oklab, var(--loef-1) 60%, var(--line)); background: var(--surface-2); }
+  .tile-name { font-size: 0.8125rem; font-weight: 600; line-height: 1.25; max-width: 100%; overflow-wrap: break-word; }
+  @container panel (max-width: 26rem) {
+    .tiles { grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); }
+  }
 
   /* Profile */
   .profile { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.5rem; align-items: center; }
@@ -391,6 +402,55 @@
 
   /* Organiser's view of an activity: a participant row that folds out */
   .participants > .panel-h { flex-wrap: wrap; }
+  /* Tabs in a panel header reuse <c-segmented>, with a count per tab. */
+  .seg-tabs { min-width: 0; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+  .seg-tabs > button { display: inline-flex; align-items: center; justify-content: center; gap: 0.375rem; }
+  @media (max-width: 47.99rem) {
+    .seg-tabs { display: flex; width: 100%; }
+    .seg-tabs > button { flex: 1 1 auto; padding-inline: 0.5rem; font-size: 0.8125rem; gap: 0.25rem; }
+    .seg-tabs > button > .bi { display: none; }
+  }
+  .seg-tabs > [aria-selected="true"] { background: var(--surface); color: var(--heading); box-shadow: var(--shadow); }
+  .seg-tabs > button:focus-visible { outline: 2px solid var(--loef-1); outline-offset: 1px; }
+  .seg-count { font-size: 0.75rem; font-weight: 500; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .tabpanel { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; min-width: 0; }
+  .tabpanel[hidden] { display: none; }
+
+  /* Organiser responses table: summary tiles, tools and a sortable table. */
+  .answer-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(13rem, 40%), 1fr)); gap: 0.875rem; }
+  .responses { grid-template-columns: minmax(0, 1fr); }
+  .answer-tile { gap: 0.25rem; padding: 0.875rem 1rem; }
+  .answer-tile-q { font-size: 0.8125rem; font-weight: 600; color: var(--muted); }
+  .answer-tile-n { font-family: var(--font-display); font-size: 1.5rem; font-weight: 800; color: var(--heading); font-variant-numeric: tabular-nums; }
+  .answer-tile-n span { font-family: var(--font-body); font-size: 0.875rem; font-weight: 500; color: var(--muted); }
+  .answer-tile-note { font-size: 0.75rem; color: var(--muted); }
+  .responses-tools { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
+  .responses-search { flex: 1 1 16rem; max-width: 24rem; }
+  @media (max-width: 47.99rem) { .responses-search { max-width: none; } .answer-tile-n { font-size: 1.25rem; } }
+  .field-sm { padding: 0.25rem 0.375rem 0.25rem 0.75rem; font-size: 0.8125rem; }
+  .field-sm select { width: auto; min-height: 1.25rem; font-weight: 600; cursor: pointer; }
+  .responses-filter-label { white-space: nowrap; }
+  .table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 0.75rem; }
+  .table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 0.875rem; }
+  .table th, .table td { padding: 0.625rem 0.875rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  .table tbody tr:last-child > * { border-bottom: 0; }
+  .table thead th { background: var(--surface-2); position: sticky; top: 0; z-index: 1; white-space: nowrap; }
+  .table thead th button { display: inline-flex; align-items: center; gap: 0.25rem; font-weight: 700; color: var(--heading); font-size: 0.8125rem; }
+  .table thead th button > .bi { opacity: 0.35; }
+  .table thead th[aria-sort] button > .bi { opacity: 1; color: var(--loef-1); }
+  .table tbody tr:hover > * { background: color-mix(in oklab, var(--loef-1) 6%, var(--surface)); }
+  .table tbody th { font-weight: 400; background: var(--surface); position: sticky; left: 0; min-width: 11rem; }
+  .table thead th:first-child { left: 0; z-index: 2; }
+  .table-person { display: grid; color: inherit; text-decoration: none; }
+  .table-person-name { font-weight: 600; color: var(--heading); }
+  .table-person:hover .table-person-name { text-decoration: underline; }
+  .table-person-sub { font-size: 0.75rem; color: var(--muted); }
+  .table .col-date, .table .col-num { white-space: nowrap; }
+  .table .col-date .chip { margin-left: 0.375rem; }
+  .table .col-num { font-variant-numeric: tabular-nums; font-weight: 600; color: var(--heading); }
+  .table .col-date { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .table td .answer-empty { color: var(--muted); }
+
   .fold > summary { cursor: pointer; list-style: none; }
   .fold > summary::-webkit-details-marker { display: none; }
   .fold > summary:hover { border-color: color-mix(in oklab, var(--loef-1) 60%, var(--line)); }
