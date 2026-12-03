@@ -9,6 +9,7 @@
 <div class="page">
   {% translate "Here you will find an overview of the currently registered participants and their contact information." as header_sub %}
   <c-page-header eyebrow="{{ event.get_category_display }} · {% if event.start.date == event.end.date %}{{ event.start|date:'l j F' }}{% else %}{{ event.start|date:'D j M' }} – {{ event.end|date:'D j M' }}{% endif %}" :title="event.title" :sub="header_sub">
+    {% if has_form %}<a href="{% url 'events:my_events_responses' slug=event.slug %}" class="btn btn-secondary"><i class="bi bi-table" aria-hidden="true"></i> {% translate "Responses table" %}</a>{% endif %}
     <a href="{{ event_page_url }}" class="btn btn-secondary">{% translate "View event page" %}</a>
   </c-page-header>
 

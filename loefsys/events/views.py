@@ -1,6 +1,7 @@
 """Module defining the views for events."""
 
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from typing import Any
 
 from django.contrib.auth import get_user_model
 from django.contrib.auth.mixins import LoginRequiredMixin
@@ -27,6 +28,7 @@ from .forms import EventFieldsForm
 from .models import Event, EventOrganizer, EventRegistration, RegistrationFormField
 from .models.choices import EventCategories, RegistrationStatus
 from .models.registration import FORM_RESPONSE_PREFETCH
+from .models.registration_form_field import format_answer
 
 
 class EventDetailView(LoginRequiredMixin, DetailView):
@@ -596,3 +598,103 @@ class MyEventOrganizerDetailView(LoginRequiredMixin, DetailView):
         context["event_categories"] = EventCategories
         context["training_event"] = self.object.category == EventCategories.TRAINING
         return context
+
+
+class MyEventResponsesView(MyEventOrganizerDetailView):
+    """The registrations of an organiser's event as tables of form answers.
+
+    Participants, the queue and cancellations each get their own tab, like on
+    the organiser's event page.
+    """
+
+    template_name = "events/my_event_responses.html"
+
+    def get_context_data(self, **kwargs):
+        """Return context with a table per status and a summary per field."""
+        context = super().get_context_data(**kwargs)
+        event = self.object
+        fields = list(event.registrationformfield_set.all())
+        tables: list[dict[str, Any]] = [
+            {
+                "key": "participants",
+                "label": _("Participants"),
+                "rows": answer_rows(context["attendees"]),
+            }
+        ]
+        if context["queue"] or event.capacity:
+            tables.append(
+                {
+                    "key": "queue",
+                    "label": _("Queue"),
+                    "rows": answer_rows(context["queue"]),
+                }
+            )
+        if context["cancellations"]:
+            tables.append(
+                {
+                    "key": "cancellations",
+                    "label": _("Cancellations"),
+                    "rows": answer_rows(context["cancellations"]),
+                }
+            )
+        participants = tables[0]["rows"]
+        context["fields"] = fields
+        context["tables"] = tables
+        context["summaries"] = [
+            summarise_answers(
+                field, [row["answers"][i]["value"] for row in participants]
+            )
+            for i, field in enumerate(fields)
+        ]
+        context["my_event_url"] = reverse(
+            "events:my_events_event", kwargs={"slug": event.slug}
+        )
+        return context
+
+
+def answer_rows(registrations) -> list[dict]:
+    """Return a table row for each registration, with its answers in form order."""
+    return [
+        {
+            "registration": registration,
+            "position": position,
+            "answers": [
+                {
+                    "value": value,
+                    "text": format_answer(value),
+                    "sort": answer_sort_key(value),
+                }
+                for _field, value in registration.form_fields
+            ],
+        }
+        for position, registration in enumerate(registrations, start=1)
+    ]
+
+
+def answer_sort_key(value) -> str:
+    """Return a key that sorts answers of one field sensibly as text.
+
+    Numbers are zero-padded and dates are ISO formatted, so a plain string
+    comparison in the browser orders them correctly. Unanswered is empty.
+    """
+    if value is None:
+        return ""
+    if isinstance(value, bool):
+        return "1" if value else "0"
+    if isinstance(value, int):
+        return f"{value + 10**12:013d}"
+    if isinstance(value, datetime):
+        return value.isoformat()
+    return str(value).casefold()
+
+
+def summarise_answers(field, values) -> dict:
+    """Summarise the participants' answers to ``field`` for the overview tiles."""
+    answered = [value for value in values if value not in (None, "")]
+    summary = {"field": field, "answered": len(answered), "total": len(values)}
+    if field.type == field.BOOLEAN_FIELD:
+        summary["yes"] = sum(1 for value in answered if value is True)
+        summary["no"] = sum(1 for value in answered if value is False)
+    elif field.type == field.INTEGER_FIELD:
+        summary["sum"] = sum(answered)
+    return summary
