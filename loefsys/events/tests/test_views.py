@@ -466,6 +466,33 @@ class MyEventsFeatureTestCase(TestCase):
         self.assertEqual(response.status_code, 404)
 
 
+class OrganizerRegistrationTabsTestCase(MyEventsFeatureTestCase):
+    """The organiser page shows participants, queue and cancellations as tabs."""
+
+    def url(self):
+        return reverse("events:my_events_event", kwargs={"slug": self.event.slug})
+
+    def test_cancellations_tab_lists_cancelled_members_with_their_fine(self):
+        cancelled = G(get_user_model(), first_name="Afgemelde", last_name="Lid")
+        registration = G(EventRegistration, event=self.event, contact=cancelled)
+        # Saving recomputes the status, so set it directly.
+        EventRegistration.objects.filter(pk=registration.pk).update(
+            status=RegistrationStatus.CANCELLED_FINE, fine_at_registration=7.5
+        )
+        response = self.client.get(self.url())
+        self.assertContains(response, 'id="tab-cancellations"')
+        self.assertEqual(
+            [r.contact for r in response.context["cancellations"]], [cancelled]
+        )
+        self.assertContains(response, cancelled.display_name)
+        self.assertContains(response, "Boete")
+
+    def test_no_cancellations_tab_without_cancellations(self):
+        response = self.client.get(self.url())
+        self.assertContains(response, 'id="tab-participants"')
+        self.assertNotContains(response, 'id="tab-cancellations"')
+
+
 class OrganizerLinkOnEventPageTestCase(MyEventsFeatureTestCase):
     """The event page links individual organizers to the participants page."""
 

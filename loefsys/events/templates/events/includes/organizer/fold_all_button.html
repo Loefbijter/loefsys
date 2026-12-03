@@ -1,0 +1,4 @@
+{% load i18n %}
+{% if has_form %}{% if attendees or queue %}
+  <button type="button" class="btn btn-ghost btn-sm" data-fold-all data-label-open="{% translate 'Show all answers' %}" data-label-close="{% translate 'Hide all answers' %}">{% translate "Show all answers" %}</button>
+{% endif %}{% endif %}
