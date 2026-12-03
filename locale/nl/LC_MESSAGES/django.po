@@ -224,9 +224,6 @@ msgstr "Verenigingsdocumenten"
 msgid "Association song"
 msgstr "Verenigingslied"
 
-msgid "Attendees"
-msgstr "Aanwezigen"
-
 msgid "Authorized skipper"
 msgstr "Bevoegde schipper"
 
@@ -1577,6 +1574,9 @@ msgstr "Komt er een plek vrij, dan schuift wie op plek 1 staat door naar de deel
 
 msgid "When an item is unavailable for reservation, due to maintenance for example, set this to false."
 msgstr "Zet dit uit wanneer een item niet gereserveerd kan worden, bijvoorbeeld vanwege onderhoud."
+
+msgid "Who is coming"
+msgstr "Wie komen er"
 
 msgid "Whole day"
 msgstr "Hele dag"

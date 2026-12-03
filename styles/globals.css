@@ -355,6 +355,16 @@
   .ava { width: 2.375rem; height: 2.375rem; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 0.8125rem; background: color-mix(in oklab, var(--loef-1) 22%, var(--surface)); color: var(--heading); flex: none; overflow: hidden; }
   .ava img { width: 100%; height: 100%; object-fit: cover; }
   .people { display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: 0.5rem; }
+  .ava-lg { width: 3.5rem; height: 3.5rem; font-size: 1.0625rem; }
+
+  /* <c-person-tile>: grid of members, e.g. who is coming to an event */
+  .tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr)); gap: 0.5rem; }
+  .tile { display: grid; justify-items: center; align-content: start; gap: 0.5rem; padding: 0.875rem 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--surface); color: var(--heading); text-align: center; min-width: 0; }
+  a.tile:hover { border-color: color-mix(in oklab, var(--loef-1) 60%, var(--line)); background: var(--surface-2); }
+  .tile-name { font-size: 0.8125rem; font-weight: 600; line-height: 1.25; max-width: 100%; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+  @container panel (max-width: 22rem) {
+    .tiles { grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); }
+  }
 
   /* Profile */
   .profile { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1.5rem; align-items: center; }
