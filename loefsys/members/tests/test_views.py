@@ -112,7 +112,6 @@ class UserProfileViewTestCase(TestCase):
                 "gender": user.gender,
                 "birthday": "12-05-1999",
                 "show_birthday": user.show_birthday,
-                "note": user.note,
             },
         )
 
@@ -143,7 +142,6 @@ class UserProfileViewTestCase(TestCase):
                 "gender": user.gender,
                 "birthday": user.birthday or "",
                 "show_birthday": user.show_birthday,
-                "note": user.note,
             },
         )
 
