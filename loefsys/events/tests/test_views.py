@@ -55,7 +55,7 @@ class EventDetailAttendeesTestCase(TestCase):
         self.assertEqual(
             [r.contact for r in response.context["attendees"]], [self.attendee]
         )
-        self.assertContains(response, 'class="tile"')
+        self.assertContains(response, "tile-name")
         self.assertContains(response, "Femke Zeewind")
         self.assertContains(
             response, reverse("members:profile", kwargs={"slug": self.attendee.slug})
@@ -98,7 +98,7 @@ class EventDetailAttendeesTestCase(TestCase):
         """An event without registrations shows the empty state."""
         EventRegistration.objects.all().delete()
         response = self.client.get(self.event.get_absolute_url())
-        self.assertNotContains(response, 'class="tile"')
+        self.assertNotContains(response, "tile-name")
         self.assertContains(response, "Nog niemand ingeschreven.")
 
 

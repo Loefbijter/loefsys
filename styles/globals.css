@@ -362,8 +362,8 @@
   .tile { display: grid; justify-items: center; align-content: start; gap: 0.5rem; padding: 0.875rem 0.5rem 0.75rem; border: 1px solid var(--line); border-radius: 0.75rem; background: var(--surface); color: var(--heading); text-align: center; min-width: 0; }
   a.tile:hover { border-color: color-mix(in oklab, var(--loef-1) 60%, var(--line)); background: var(--surface-2); }
   .tile-name { font-size: 0.8125rem; font-weight: 600; line-height: 1.25; max-width: 100%; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-  @container panel (max-width: 22rem) {
-    .tiles { grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr)); }
+  @container panel (max-width: 26rem) {
+    .tiles { grid-template-columns: repeat(auto-fill, minmax(5.25rem, 1fr)); }
   }
 
   /* Profile */
