@@ -1128,6 +1128,10 @@ msgstr "Inschrijven vanaf %(date)s."
 msgid "Registrations"
 msgstr "Inschrijvingen"
 
+msgctxt "attendee grid"
+msgid "Registrations"
+msgstr "Registraties"
+
 msgid "Registrations are currently closed."
 msgstr "Inschrijvingen zijn momenteel gesloten."
 
@@ -1574,9 +1578,6 @@ msgstr "Komt er een plek vrij, dan schuift wie op plek 1 staat door naar de deel
 
 msgid "When an item is unavailable for reservation, due to maintenance for example, set this to false."
 msgstr "Zet dit uit wanneer een item niet gereserveerd kan worden, bijvoorbeeld vanwege onderhoud."
-
-msgid "Who is coming"
-msgstr "Wie komen er"
 
 msgid "Whole day"
 msgstr "Hele dag"
