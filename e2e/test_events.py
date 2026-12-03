@@ -157,7 +157,8 @@ def test_birthdays_stay_on_when_switching_views(member_page, live_server):
     """EVT-15: shown birthdays stay in every view, also earlier this week."""
     today = timezone.localdate()
     monday = today - timedelta(days=today.weekday())
-    for first_name, day in (("Joris", monday), ("Floor", monday + timedelta(days=6))):
+    birthdays_this_week = (("Joris", monday), ("Floor", monday + timedelta(days=6)))
+    for first_name, day in birthdays_this_week:
         factories.make_user(
             f"{first_name.lower()}.jarig@example.org",
             first_name,
@@ -177,8 +178,13 @@ def test_birthdays_stay_on_when_switching_views(member_page, live_server):
     for view in ("listMonth", "timeGridWeek", "dayGridMonth", "timeGridWeek"):
         page.locator(f"[data-cal-view={view}]").click()
         expect(toggle).to_be_checked()
-        expect(birthdays.filter(has_text="Joris Jarigsma")).to_have_count(1)
-        expect(birthdays.filter(has_text="Floor Jarigsma")).to_have_count(1)
+        for first_name, day in birthdays_this_week:
+            # The month list only covers this month, and this week can start in
+            # the previous month or end in the next one.
+            shown = view != "listMonth" or day.month == today.month
+            expect(birthdays.filter(has_text=f"{first_name} Jarigsma")).to_have_count(
+                1 if shown else 0
+            )
 
     toggle.uncheck()
     expect(birthdays).to_have_count(0)
