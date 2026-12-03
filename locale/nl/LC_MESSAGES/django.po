@@ -230,9 +230,6 @@ msgstr "Verenigingsdocumenten"
 msgid "Association song"
 msgstr "Verenigingslied"
 
-msgid "Attendees"
-msgstr "Aanwezigen"
-
 msgid "Authorized skipper"
 msgstr "Bevoegde schipper"
 
@@ -1165,6 +1162,10 @@ msgstr "Inschrijven vanaf %(date)s."
 
 msgid "Registrations"
 msgstr "Inschrijvingen"
+
+msgctxt "attendee grid"
+msgid "Registrations"
+msgstr "Registraties"
 
 msgid "Registrations are currently closed."
 msgstr "Inschrijvingen zijn momenteel gesloten."
