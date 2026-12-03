@@ -66,20 +66,18 @@
         </c-panel>
       {% endif %}
 
-      {% if can_view_attendees %}
-        <c-panel title="{% translate 'Attendees' %}" icon="person-check" count="{{ attendees|length }}">
-          {% if attendees %}
-            <div class="people">
-              {% for registration in attendees %}
-                {% url 'members:profile' slug=registration.contact.slug as profile_url %}
-                <c-person-row :user="registration.contact" :href="profile_url" />
-              {% endfor %}
-            </div>
-          {% else %}
-            <c-empty-state icon="person-plus" title="{% translate 'Nobody has signed up yet.' %}" />
-          {% endif %}
-        </c-panel>
-      {% endif %}
+      <c-panel title="{% translate 'Registrations' context 'attendee grid' %}" icon="person-check" count="{{ attendees|length }}" class="attendees">
+        {% if attendees %}
+          <div class="tiles">
+            {% for registration in attendees %}
+              {% url 'members:profile' slug=registration.contact.slug as profile_url %}
+              <c-person-tile :user="registration.contact" :href="profile_url" />
+            {% endfor %}
+          </div>
+        {% else %}
+          <c-empty-state icon="person-plus" title="{% translate 'Nobody has signed up yet.' %}" />
+        {% endif %}
+      </c-panel>
     </div>
 
     <div class="col">

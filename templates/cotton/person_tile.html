@@ -1,0 +1,6 @@
+{% comment %}Grid tile for a member: a large avatar with their name underneath.{% endcomment %}
+<c-vars user href="" />
+<a class="tile" href="{{ href }}">
+    <c-avatar :user="user" class="ava-lg" />
+    <span class="tile-name">{{ user.display_name }}</span>
+</a>
