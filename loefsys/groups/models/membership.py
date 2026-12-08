@@ -88,4 +88,4 @@ class GroupMembership(TimeStampedModel):
     note = models.CharField(max_length=256, blank=True)
 
     def __str__(self):
-        return f"Membership of {self.user} for {self.group}"
+        return f"{self.user} – {self.group.name}"
