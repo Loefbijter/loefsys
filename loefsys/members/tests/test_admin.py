@@ -170,7 +170,7 @@ class GroupMembershipInlineTestCase(TestCase):
         today = timezone.localdate()
         self.make("Zeilcie", today - timedelta(days=30), None)
         self.make("Feestcie", today - timedelta(days=800), today - timedelta(days=400))
-        self.make("Lustrumcie", today + timedelta(days=10), None)
+        self.make("Lustrumcie", today - timedelta(days=700), None)
 
     def make(self, name, since, until):
         group = G(Committee, name=name, date_discontinuation=None)
@@ -199,10 +199,9 @@ class GroupMembershipInlineTestCase(TestCase):
     def test_rows_show_status_with_current_first(self):
         formset = self.inline_formset()
         rows = [form.instance.group.name for form in formset.forms]
-        self.assertEqual(rows[0], "Zeilcie")
-        self.assertEqual(rows[1:], ["Lustrumcie", "Feestcie"])
+        self.assertEqual(rows, ["Zeilcie", "Lustrumcie", "Feestcie"])
         content = self.change_page().content.decode()
-        for status in ("Huidig", "Afgelopen", "Gepland"):
+        for status in ("Huidig", "Afgelopen"):
             self.assertIn(status, content)
 
     def test_groups_are_offered_by_name(self):

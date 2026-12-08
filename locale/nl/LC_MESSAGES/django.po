@@ -1576,9 +1576,6 @@ msgstr "Vink uit om deze gebruiker uit te schakelen: ze kunnen dan niet meer inl
 msgid "Until"
 msgstr "Tot"
 
-msgid "Upcoming"
-msgstr "Gepland"
-
 msgid "Upcoming events"
 msgstr "Aankomende evenementen"
 

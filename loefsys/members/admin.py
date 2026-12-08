@@ -122,8 +122,7 @@ class GroupMembershipInline(admin.TabularInline):
             .annotate(
                 is_current=Case(
                     When(
-                        Q(member_since__lte=today)
-                        & (Q(member_until__isnull=True) | Q(member_until__gte=today)),
+                        Q(member_until__isnull=True) | Q(member_until__gte=today),
                         then=Value(True),
                     ),
                     default=Value(False),
@@ -141,13 +140,13 @@ class GroupMembershipInline(admin.TabularInline):
 
     @admin.display(description=_("Status"))
     def status(self, membership):
-        """Return whether the membership is current, has ended or is upcoming."""
+        """Return whether the membership is current or has ended."""
         if membership.pk is None:
             return "-"
-        today = localdate()
-        if membership.member_since > today:
-            return _("Upcoming")
-        if membership.member_until is not None and membership.member_until < today:
+        if (
+            membership.member_until is not None
+            and membership.member_until < localdate()
+        ):
             return _("Ended")
         return _("Current")
 
