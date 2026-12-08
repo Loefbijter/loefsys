@@ -3,12 +3,15 @@
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.db.models import Exists, OuterRef, Subquery
+from django.db.models import Case, Exists, OuterRef, Q, Subquery, Value, When
 from django.db.utils import OperationalError
-from django.forms import BaseInlineFormSet, ModelMultipleChoiceField
+from django.forms import BaseInlineFormSet, ModelChoiceField, ModelMultipleChoiceField
+from django.utils.timezone import localdate
 from django.utils.translation import gettext_lazy as _
 
 from loefsys.admin_helpers import ExportableModelAdmin
+from loefsys.groups.models import LoefbijterGroup
+from loefsys.groups.models.membership import GroupMembership
 from loefsys.privacy import pseudonymize_users
 
 from .models import Membership, Skippership, User, UserSkippership
@@ -87,6 +90,68 @@ class MembershipInline(admin.TabularInline):
     ordering = ("start",)
 
 
+class GroupChoiceField(ModelChoiceField):
+    """Choice field that labels groups by their name alone."""
+
+    def label_from_instance(self, obj):
+        """Return the group's name, without the "Group" prefix of its str."""
+        return obj.name
+
+
+class GroupMembershipInline(admin.TabularInline):
+    """Inline admin for the boards, committees and other groups a user is in.
+
+    Current memberships are listed first, then the ones that ended, newest first.
+    """
+
+    model = GroupMembership
+    fk_name = "user"
+    extra = 0
+    fields = ("group", "chair", "role", "member_since", "member_until", "status")
+    readonly_fields = ("status",)
+    verbose_name = _("Group membership")
+    verbose_name_plural = _("Group memberships")
+
+    def get_queryset(self, request):
+        """Order current memberships first, then by start date, newest first."""
+        today = localdate()
+        return (
+            super()
+            .get_queryset(request)
+            .select_related("group")
+            .annotate(
+                is_current=Case(
+                    When(
+                        Q(member_since__lte=today)
+                        & (Q(member_until__isnull=True) | Q(member_until__gte=today)),
+                        then=Value(True),
+                    ),
+                    default=Value(False),
+                )
+            )
+            .order_by("-is_current", "-member_since")
+        )
+
+    def formfield_for_foreignkey(self, db_field, request, **kwargs):
+        """Offer the groups by name, in alphabetical order."""
+        if db_field.name == "group":
+            kwargs["queryset"] = LoefbijterGroup.objects.order_by("name")
+            kwargs["form_class"] = GroupChoiceField
+        return super().formfield_for_foreignkey(db_field, request, **kwargs)
+
+    @admin.display(description=_("Status"))
+    def status(self, membership):
+        """Return whether the membership is current, has ended or is upcoming."""
+        if membership.pk is None:
+            return "-"
+        today = localdate()
+        if membership.member_since > today:
+            return _("Upcoming")
+        if membership.member_until is not None and membership.member_until < today:
+            return _("Ended")
+        return _("Current")
+
+
 class SkippershipUserInline(admin.TabularInline):
     """Inline admin for viewing and assigning users to a skippership."""
 
@@ -149,7 +214,7 @@ class CurrentMembershipFilter(admin.SimpleListFilter):
 class UserAdmin(ExportableModelAdmin, BaseUserAdmin):
     """Admin class for the User model."""
 
-    inlines = (MembershipInline, UserSkippershipInline)
+    inlines = (MembershipInline, GroupMembershipInline, UserSkippershipInline)
 
     actions = (*getattr(BaseUserAdmin, "actions", ()), "pseudonymize_selected")
 

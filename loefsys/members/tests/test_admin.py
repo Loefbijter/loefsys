@@ -1,12 +1,15 @@
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from django.contrib.auth import get_user_model
 from django.forms import inlineformset_factory
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
 from django_dynamic_fixture import G
 
+from loefsys.groups.models import Committee
+from loefsys.groups.models.membership import GroupMembership
 from loefsys.members.admin import MembershipFormSet
 from loefsys.members.models import Membership
 from loefsys.members.models.choices import MembershipTypes
@@ -155,3 +158,54 @@ class CurrentMembershipFilterTestCase(TestCase):
             '<td class="field-current_membership_type">Actief lidmaatschap</td>',
             html=True,
         )
+
+
+class GroupMembershipInlineTestCase(TestCase):
+    """The user's admin page lists their boards, committees and other groups."""
+
+    def setUp(self):
+        admin_user = G(get_user_model(), is_superuser=True, is_active=True)
+        self.client.force_login(admin_user)
+        self.user = G(get_user_model(), first_name="Jorien", last_name="Vlaskamp")
+        today = timezone.localdate()
+        self.make("Zeilcie", today - timedelta(days=30), None)
+        self.make("Feestcie", today - timedelta(days=800), today - timedelta(days=400))
+        self.make("Lustrumcie", today + timedelta(days=10), None)
+
+    def make(self, name, since, until):
+        group = G(Committee, name=name, date_discontinuation=None)
+        GroupMembership.objects.create(
+            user=self.user, group=group, member_since=since, member_until=until
+        )
+
+    def change_page(self):
+        return self.client.get(
+            reverse("admin:members_user_change", args=[self.user.pk])
+        )
+
+    def inline_formset(self):
+        return next(
+            f.formset
+            for f in self.change_page().context["inline_admin_formsets"]
+            if f.formset.model is GroupMembership
+        )
+
+    def test_change_page_lists_group_memberships(self):
+        response = self.change_page()
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'name="groupmembership_set-0-group"')
+        self.assertContains(response, "Groepslidmaatschappen")
+
+    def test_rows_show_status_with_current_first(self):
+        formset = self.inline_formset()
+        rows = [form.instance.group.name for form in formset.forms]
+        self.assertEqual(rows[0], "Zeilcie")
+        self.assertEqual(rows[1:], ["Lustrumcie", "Feestcie"])
+        content = self.change_page().content.decode()
+        for status in ("Huidig", "Afgelopen", "Gepland"):
+            self.assertIn(status, content)
+
+    def test_groups_are_offered_by_name(self):
+        formset = self.inline_formset()
+        choices = [label for _value, label in formset.forms[0].fields["group"].choices]
+        self.assertEqual(choices[1:], ["Feestcie", "Lustrumcie", "Zeilcie"])
