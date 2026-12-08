@@ -414,6 +414,9 @@ msgstr "Aangemaakt op"
 msgid "Crop profile picture"
 msgstr "Profielfoto bijsnijden"
 
+msgid "Current"
+msgstr "Huidig"
+
 msgid "Current damage information"
 msgstr "Huidige schade-informatie"
 
@@ -509,6 +512,9 @@ msgstr "Eindtijd"
 
 msgid "End time cannot be before the start time."
 msgstr "De eindtijd kan niet voor de starttijd liggen."
+
+msgid "Ended"
+msgstr "Afgelopen"
 
 msgid "Engine"
 msgstr "Motor"
@@ -641,6 +647,12 @@ msgstr "Goedenacht"
 
 msgid "Group"
 msgstr "Groep"
+
+msgid "Group membership"
+msgstr "Groepslidmaatschap"
+
+msgid "Group memberships"
+msgstr "Groepslidmaatschappen"
 
 msgid "Groups"
 msgstr "Groepen"
