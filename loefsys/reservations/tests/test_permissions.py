@@ -216,3 +216,9 @@ class HomeToDoTestCase(ManagedReservablesTestCase):
         self.assertEqual(len(response.context["pending_approvals"]), 4)
         self.assertEqual(response.context["pending_count"], 7)
         self.assertEqual(response.context["todo_count"], 7)
+        self.assertContains(
+            response,
+            reverse("admin:reservations_reservation_changelist")
+            + "?request_status__exact="
+            + str(Reservation.RequestStatus.PENDING.value),
+        )
