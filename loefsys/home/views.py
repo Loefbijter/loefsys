@@ -47,6 +47,7 @@ class HomeView(View):
         logbook_todo: list[Reservation] = []
         skipperships: list = []
         pending_approvals: list[Reservation] | None = None
+        pending_count = 0
         if user.is_authenticated:
             next_registration = (
                 EventRegistration.objects.filter(
@@ -77,11 +78,15 @@ class HomeView(View):
             )
             skipperships = highest_skipperships(user)
             # Only the managers of a reservable get its requests as a to-do.
+            pending = evaluable_reservations(user).filter(
+                request_status=Reservation.RequestStatus.PENDING
+            )
+            # Only the first few are listed; the count covers all of them.
+            pending_count = pending.count()
             pending_approvals = list(
-                evaluable_reservations(user)
-                .filter(request_status=Reservation.RequestStatus.PENDING)
-                .select_related("reservable", "user")
-                .order_by("start")[: self.UPCOMING_LIMIT]
+                pending.select_related("reservable", "user").order_by("start")[
+                    : self.UPCOMING_LIMIT
+                ]
             )
 
         next_event = next_registration.event if next_registration else None
@@ -100,8 +105,8 @@ class HomeView(View):
             "logbook_todo": logbook_todo,
             "skipperships": skipperships,
             "pending_approvals": pending_approvals,
-            "todo_count": len(logbook_todo)
-            + (len(pending_approvals) if pending_approvals is not None else 0),
+            "pending_count": pending_count,
+            "todo_count": len(logbook_todo) + pending_count,
             "RequestStatus": Reservation.RequestStatus,
         }
         return render(request, "home/index.html", context)

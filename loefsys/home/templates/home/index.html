@@ -58,6 +58,11 @@
         <div class="col">
             {% if logbook_todo or pending_approvals %}
                 <c-panel title="{% translate 'To do' %}" icon="check2-square" tone="warn" class="phone-first" count="{{ todo_count }}">
+                    {% if pending_approvals %}
+                        <c-slot name="action">
+                            <a class="btn btn-ghost btn-sm" href="{% url 'admin:reservations_reservation_changelist' %}?request_status__exact={{ RequestStatus.PENDING.value }}">{% translate "See more" %} <i class="bi bi-arrow-right" aria-hidden="true"></i></a>
+                        </c-slot>
+                    {% endif %}
                     <div class="rows">
                         {% for reservation in logbook_todo %}
                             {% blocktranslate trimmed asvar todo_title with boat=reservation.reservable.name %}Fill in the logbook for {{ boat }}{% endblocktranslate %}

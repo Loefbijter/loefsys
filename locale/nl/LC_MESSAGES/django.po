@@ -1271,6 +1271,9 @@ msgstr "Zoek schipper..."
 msgid "Second address line"
 msgstr "Tweede adresregel"
 
+msgid "See more"
+msgstr "Bekijk meer"
+
 msgid "Selected"
 msgstr "Geselecteerd"
 

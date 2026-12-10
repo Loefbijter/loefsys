@@ -73,8 +73,8 @@ class ManagedReservablesTestCase(TestCase):
             managed_by_group=cls.committee,
         )
 
-    def reservation(self, reservable):
-        start = timezone.now() + datetime.timedelta(days=2)
+    def reservation(self, reservable, days=2):
+        start = timezone.now() + datetime.timedelta(days=days)
         return Reservation.objects.create(
             reservable=reservable,
             user=self.member,
@@ -205,3 +205,20 @@ class HomeToDoTestCase(ManagedReservablesTestCase):
 
         self.assertEqual(self.pending_on_home(self.handler), [reservation])
         self.assertEqual(self.pending_on_home(self.manager), [])
+
+    def test_count_includes_requests_beyond_the_listed_ones(self):
+        for days in range(2, 9):
+            self.reservation(self.by_person, days=days)
+        self.client.force_login(self.manager)
+
+        response = self.client.get(reverse("home:home"))
+
+        self.assertEqual(len(response.context["pending_approvals"]), 4)
+        self.assertEqual(response.context["pending_count"], 7)
+        self.assertEqual(response.context["todo_count"], 7)
+        self.assertContains(
+            response,
+            reverse("admin:reservations_reservation_changelist")
+            + "?request_status__exact="
+            + str(Reservation.RequestStatus.PENDING.value),
+        )
